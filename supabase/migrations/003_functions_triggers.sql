@@ -41,6 +41,7 @@ CREATE TRIGGER set_updated_at_orders
 
 -- ============================================================
 -- Auto-create profile on auth.users insert
+-- SET search_path for SECURITY DEFINER hardening
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
@@ -55,7 +56,8 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER
+   SET search_path = '';
 
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
@@ -84,7 +86,7 @@ CREATE TRIGGER ensure_single_default_address
 
 -- ============================================================
 -- Inventory check before order item insert
--- (Soft check — actual decrement happens in webhook handler)
+-- SET search_path for SECURITY DEFINER hardening
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.check_variant_inventory(
   p_variant_id UUID,
@@ -111,7 +113,8 @@ BEGIN
 
   RETURN v_qty >= p_quantity;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER STABLE;
+$$ LANGUAGE plpgsql SECURITY DEFINER STABLE
+   SET search_path = '';
 
 -- ============================================================
 -- Get product rating summary
@@ -182,6 +185,7 @@ $$ LANGUAGE plpgsql STABLE;
 
 -- ============================================================
 -- Admin: Get dashboard stats
+-- SET search_path for SECURITY DEFINER hardening
 -- ============================================================
 CREATE OR REPLACE FUNCTION public.get_dashboard_stats()
 RETURNS TABLE(
@@ -202,4 +206,16 @@ RETURNS TABLE(
     COALESCE(AVG(total_amount) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days'), 0) AS avg_order_value
   FROM public.orders
   WHERE payment_status = 'paid';
-$$ LANGUAGE sql SECURITY DEFINER STABLE;
+$$ LANGUAGE sql SECURITY DEFINER STABLE
+   SET search_path = '';
+
+-- ============================================================
+-- Atomic coupon usage increment (avoids read-modify-write race)
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.increment_coupon_usage(p_coupon_id UUID)
+RETURNS VOID AS $$
+  UPDATE public.coupons
+  SET used_count = used_count + 1
+  WHERE id = p_coupon_id;
+$$ LANGUAGE sql SECURITY DEFINER
+   SET search_path = '';

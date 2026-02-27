@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -102,11 +103,17 @@ export function CheckoutPageClient({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2 space-y-2">
                   <Label htmlFor="full_name">
-                    {isArabic ? "الاسم الكامل" : "Full Name"} *
+                    {isArabic ? "الاسم الكامل" : "Full Name"} <span aria-hidden="true">*</span>
                   </Label>
-                  <Input id="full_name" {...register("full_name")} />
+                  <Input
+                    id="full_name"
+                    aria-required="true"
+                    aria-invalid={!!errors.full_name}
+                    aria-describedby={errors.full_name ? "checkout-fullname-error" : undefined}
+                    {...register("full_name")}
+                  />
                   {errors.full_name && (
-                    <p className="text-sm text-destructive">
+                    <p id="checkout-fullname-error" className="text-sm text-destructive">
                       {errors.full_name.message}
                     </p>
                   )}
@@ -114,11 +121,18 @@ export function CheckoutPageClient({
 
                 <div className="sm:col-span-2 space-y-2">
                   <Label htmlFor="phone">
-                    {isArabic ? "رقم الهاتف" : "Phone Number"} *
+                    {isArabic ? "رقم الهاتف" : "Phone Number"} <span aria-hidden="true">*</span>
                   </Label>
-                  <Input id="phone" type="tel" {...register("phone")} />
+                  <Input
+                    id="phone"
+                    type="tel"
+                    aria-required="true"
+                    aria-invalid={!!errors.phone}
+                    aria-describedby={errors.phone ? "checkout-phone-error" : undefined}
+                    {...register("phone")}
+                  />
                   {errors.phone && (
-                    <p className="text-sm text-destructive">
+                    <p id="checkout-phone-error" className="text-sm text-destructive">
                       {errors.phone.message}
                     </p>
                   )}
@@ -126,11 +140,17 @@ export function CheckoutPageClient({
 
                 <div className="sm:col-span-2 space-y-2">
                   <Label htmlFor="line1">
-                    {isArabic ? "العنوان" : "Address"} *
+                    {isArabic ? "العنوان" : "Address"} <span aria-hidden="true">*</span>
                   </Label>
-                  <Input id="line1" {...register("line1")} />
+                  <Input
+                    id="line1"
+                    aria-required="true"
+                    aria-invalid={!!errors.line1}
+                    aria-describedby={errors.line1 ? "checkout-line1-error" : undefined}
+                    {...register("line1")}
+                  />
                   {errors.line1 && (
-                    <p className="text-sm text-destructive">
+                    <p id="checkout-line1-error" className="text-sm text-destructive">
                       {errors.line1.message}
                     </p>
                   )}
@@ -147,11 +167,17 @@ export function CheckoutPageClient({
 
                 <div className="space-y-2">
                   <Label htmlFor="city">
-                    {isArabic ? "المدينة" : "City"} *
+                    {isArabic ? "المدينة" : "City"} <span aria-hidden="true">*</span>
                   </Label>
-                  <Input id="city" {...register("city")} />
+                  <Input
+                    id="city"
+                    aria-required="true"
+                    aria-invalid={!!errors.city}
+                    aria-describedby={errors.city ? "checkout-city-error" : undefined}
+                    {...register("city")}
+                  />
                   {errors.city && (
-                    <p className="text-sm text-destructive">
+                    <p id="checkout-city-error" className="text-sm text-destructive">
                       {errors.city.message}
                     </p>
                   )}
@@ -185,7 +211,7 @@ export function CheckoutPageClient({
             </div>
 
             {serverError && (
-              <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+              <div role="alert" className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
                 {serverError}
               </div>
             )}
@@ -231,11 +257,13 @@ export function CheckoutPageClient({
                 return (
                   <div key={item.variantId} className="flex gap-3 text-sm">
                     {item.imageUrl && (
-                      <div className="w-12 h-12 shrink-0 rounded overflow-hidden bg-muted">
-                        <img
+                      <div className="w-12 h-12 shrink-0 rounded overflow-hidden bg-muted relative">
+                        <Image
                           src={item.imageUrl}
                           alt={name}
-                          className="w-full h-full object-cover"
+                          fill
+                          sizes="48px"
+                          className="object-cover"
                         />
                       </div>
                     )}
@@ -247,7 +275,7 @@ export function CheckoutPageClient({
                         </p>
                       )}
                       <p className="text-xs text-muted-foreground">
-                        ×{item.quantity}
+                        x{item.quantity}
                       </p>
                     </div>
                     <span className="font-medium shrink-0">

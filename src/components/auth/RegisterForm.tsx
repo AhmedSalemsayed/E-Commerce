@@ -44,6 +44,8 @@ export function RegisterForm({ locale, translations: t }: RegisterFormProps) {
   const [success, setSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
 
+  const isArabic = locale === "ar";
+
   const {
     register,
     handleSubmit,
@@ -59,7 +61,7 @@ export function RegisterForm({ locale, translations: t }: RegisterFormProps) {
       if (result.success) {
         setSuccess(true);
       } else {
-        setServerError(result.error ?? "An error occurred");
+        setServerError(result.error ?? (isArabic ? "حدث خطأ" : "An error occurred"));
       }
     });
   };
@@ -72,12 +74,13 @@ export function RegisterForm({ locale, translations: t }: RegisterFormProps) {
             <CheckCircle className="h-16 w-16 text-green-500" />
             <h2 className="text-2xl font-semibold">{t.checkEmail}</h2>
             <p className="text-muted-foreground">
-              We sent a confirmation link to your email address. Click it to
-              activate your account.
+              {isArabic
+                ? "أرسلنا رابط تأكيد إلى بريدك الإلكتروني. اضغط عليه لتفعيل حسابك."
+                : "We sent a confirmation link to your email address. Click it to activate your account."}
             </p>
-            <Link href={`/${locale}/login`}>
-              <Button variant="outline">{t.login}</Button>
-            </Link>
+            <Button asChild variant="outline">
+              <Link href={`/${locale}/login`}>{t.login}</Link>
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -93,7 +96,7 @@ export function RegisterForm({ locale, translations: t }: RegisterFormProps) {
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {serverError && (
-            <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+            <div role="alert" className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
               {serverError}
             </div>
           )}
@@ -105,10 +108,12 @@ export function RegisterForm({ locale, translations: t }: RegisterFormProps) {
               type="text"
               placeholder={t.namePlaceholder}
               autoComplete="name"
+              aria-invalid={!!errors.full_name}
+              aria-describedby={errors.full_name ? "fullname-error" : undefined}
               {...register("full_name")}
             />
             {errors.full_name && (
-              <p className="text-sm text-destructive">
+              <p id="fullname-error" className="text-sm text-destructive">
                 {errors.full_name.message}
               </p>
             )}
@@ -121,10 +126,12 @@ export function RegisterForm({ locale, translations: t }: RegisterFormProps) {
               type="email"
               placeholder={t.emailPlaceholder}
               autoComplete="email"
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? "reg-email-error" : undefined}
               {...register("email")}
             />
             {errors.email && (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
+              <p id="reg-email-error" className="text-sm text-destructive">{errors.email.message}</p>
             )}
           </div>
 
@@ -136,6 +143,8 @@ export function RegisterForm({ locale, translations: t }: RegisterFormProps) {
                 type={showPassword ? "text" : "password"}
                 placeholder={t.passwordPlaceholder}
                 autoComplete="new-password"
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? "reg-password-error" : undefined}
                 {...register("password")}
                 className="pr-10"
               />
@@ -143,6 +152,7 @@ export function RegisterForm({ locale, translations: t }: RegisterFormProps) {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute inset-y-0 end-0 flex items-center pe-3 text-muted-foreground hover:text-foreground"
+                aria-label={showPassword ? (isArabic ? "إخفاء كلمة المرور" : "Hide password") : (isArabic ? "إظهار كلمة المرور" : "Show password")}
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -152,7 +162,7 @@ export function RegisterForm({ locale, translations: t }: RegisterFormProps) {
               </button>
             </div>
             {errors.password && (
-              <p className="text-sm text-destructive">
+              <p id="reg-password-error" className="text-sm text-destructive">
                 {errors.password.message}
               </p>
             )}
@@ -165,10 +175,12 @@ export function RegisterForm({ locale, translations: t }: RegisterFormProps) {
               type="password"
               placeholder={t.passwordPlaceholder}
               autoComplete="new-password"
+              aria-invalid={!!errors.confirm_password}
+              aria-describedby={errors.confirm_password ? "confirm-password-error" : undefined}
               {...register("confirm_password")}
             />
             {errors.confirm_password && (
-              <p className="text-sm text-destructive">
+              <p id="confirm-password-error" className="text-sm text-destructive">
                 {errors.confirm_password.message}
               </p>
             )}

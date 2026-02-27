@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -46,9 +47,9 @@ export function CartPageClient({
         <ShoppingBag className="h-20 w-20 mx-auto text-muted-foreground/50 mb-4" />
         <h1 className="text-2xl font-bold mb-2">{t.empty}</h1>
         <p className="text-muted-foreground mb-6">{t.emptySub}</p>
-        <Link href={`/${locale}/products`}>
-          <Button>{t.continueShopping}</Button>
-        </Link>
+        <Button asChild>
+          <Link href={`/${locale}/products`}>{t.continueShopping}</Link>
+        </Button>
       </div>
     );
   }
@@ -75,12 +76,14 @@ export function CartPageClient({
                 className="flex gap-4 p-4 border rounded-lg bg-card"
               >
                 {/* Image */}
-                <div className="w-24 h-24 shrink-0 rounded-md overflow-hidden bg-muted">
+                <div className="w-24 h-24 shrink-0 rounded-md overflow-hidden bg-muted relative">
                   {item.imageUrl ? (
-                    <img
+                    <Image
                       src={item.imageUrl}
                       alt={name}
-                      className="w-full h-full object-cover"
+                      fill
+                      sizes="96px"
+                      className="object-cover"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
@@ -112,10 +115,11 @@ export function CartPageClient({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8"
+                        className="h-9 w-9"
                         onClick={() =>
                           updateQuantity(item.variantId, item.quantity - 1)
                         }
+                        aria-label={isArabic ? "تقليل الكمية" : "Decrease quantity"}
                       >
                         <Minus className="h-3 w-3" />
                       </Button>
@@ -125,11 +129,12 @@ export function CartPageClient({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8"
+                        className="h-9 w-9"
                         onClick={() =>
                           updateQuantity(item.variantId, item.quantity + 1)
                         }
                         disabled={item.quantity >= item.maxQty}
+                        aria-label={isArabic ? "زيادة الكمية" : "Increase quantity"}
                       >
                         <Plus className="h-3 w-3" />
                       </Button>
@@ -142,7 +147,7 @@ export function CartPageClient({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-destructive hover:text-destructive"
+                        className="h-9 w-9 text-destructive hover:text-destructive"
                         onClick={() => removeItem(item.variantId)}
                         aria-label={t.remove}
                       >
@@ -207,17 +212,13 @@ export function CartPageClient({
               </span>
             </div>
 
-            <Link href={`/${locale}/checkout`} className="block">
-              <Button className="w-full" size="lg">
-                {t.checkout}
-              </Button>
-            </Link>
+            <Button asChild className="w-full" size="lg">
+              <Link href={`/${locale}/checkout`}>{t.checkout}</Link>
+            </Button>
 
-            <Link href={`/${locale}/products`} className="block">
-              <Button variant="outline" className="w-full">
-                {t.continueShopping}
-              </Button>
-            </Link>
+            <Button asChild variant="outline" className="w-full">
+              <Link href={`/${locale}/products`}>{t.continueShopping}</Link>
+            </Button>
           </div>
         </div>
       </div>

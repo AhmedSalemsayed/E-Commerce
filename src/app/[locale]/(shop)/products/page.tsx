@@ -8,7 +8,7 @@ import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
 import { SortSelect } from "@/components/product/SortSelect";
 
-export const revalidate = 0; // SSR - always fresh (filters from searchParams)
+export const revalidate = 0;
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: "Products" };
@@ -68,19 +68,22 @@ export default async function ProductsPage({
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <h1 className="text-2xl font-bold mb-6">
+        {isArabic ? "المنتجات" : "Products"}
+      </h1>
       <div className="flex flex-col md:flex-row gap-8">
         {/* Sidebar Filters */}
-        <aside className="w-full md:w-64 shrink-0">
+        <aside className="w-full md:w-64 shrink-0" aria-label={isArabic ? "فلاتر المنتجات" : "Product filters"}>
           <div className="space-y-6">
-            {/* Categories */}
             <div>
-              <h3 className="font-semibold mb-3">
+              <h2 className="font-semibold mb-3">
                 {isArabic ? "الفئات" : "Categories"}
-              </h3>
+              </h2>
               <div className="space-y-1">
                 <Link
                   href={`/${locale}/products`}
-                  className={`block text-sm py-1.5 px-2 rounded hover:bg-muted transition-colors ${
+                  aria-current={!sp.category ? "page" : undefined}
+                  className={`block text-sm py-1.5 px-2 rounded hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors ${
                     !sp.category
                       ? "bg-muted font-medium"
                       : "text-muted-foreground"
@@ -92,7 +95,8 @@ export default async function ProductsPage({
                   <Link
                     key={cat.id}
                     href={`/${locale}/products?category=${cat.slug}${sp.sort ? `&sort=${sp.sort}` : ""}`}
-                    className={`block text-sm py-1.5 px-2 rounded hover:bg-muted transition-colors ${
+                    aria-current={sp.category === cat.slug ? "page" : undefined}
+                    className={`block text-sm py-1.5 px-2 rounded hover:bg-muted focus-visible:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors ${
                       sp.category === cat.slug
                         ? "bg-muted font-medium text-primary"
                         : "text-muted-foreground"
@@ -104,11 +108,10 @@ export default async function ProductsPage({
               </div>
             </div>
 
-            {/* Sale Filter */}
             <div>
-              <h3 className="font-semibold mb-3">
+              <h2 className="font-semibold mb-3">
                 {isArabic ? "العروض" : "Offers"}
-              </h3>
+              </h2>
               <Link
                 href={`/${locale}/products?sale=true${sp.sort ? `&sort=${sp.sort}` : ""}`}
               >
@@ -125,7 +128,6 @@ export default async function ProductsPage({
 
         {/* Main Content */}
         <div className="flex-1 min-w-0">
-          {/* Header Row */}
           <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
             <p className="text-sm text-muted-foreground">
               {isArabic
@@ -133,24 +135,22 @@ export default async function ProductsPage({
                 : `${total} product${total !== 1 ? "s" : ""}`}
             </p>
 
-            {/* Sort */}
             <div className="flex items-center gap-2">
               <SlidersHorizontal className="h-4 w-4 text-muted-foreground" />
               <SortSelect defaultValue={sort} options={sortOptions} />
             </div>
           </div>
 
-          {/* Products Grid */}
           {products.length === 0 ? (
             <div className="text-center py-20">
               <p className="text-muted-foreground text-lg mb-4">
                 {isArabic ? "لا توجد منتجات" : "No products found"}
               </p>
-              <Link href={`/${locale}/products`}>
-                <Button variant="outline">
+              <Button asChild variant="outline">
+                <Link href={`/${locale}/products`}>
                   {isArabic ? "مسح الفلاتر" : "Clear Filters"}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -168,9 +168,8 @@ export default async function ProductsPage({
             </div>
           )}
 
-          {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex justify-center gap-2 mt-10">
+            <nav aria-label={isArabic ? "التصفح" : "Pagination"} className="flex justify-center gap-2 mt-10">
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => {
                 const url = new URL(
                   `/${locale}/products`,
@@ -181,20 +180,22 @@ export default async function ProductsPage({
                 if (sp.category) url.searchParams.set("category", sp.category);
 
                 return (
-                  <Link
+                  <Button
                     key={p}
-                    href={url.pathname + "?" + url.searchParams.toString()}
+                    asChild
+                    variant={p === page ? "default" : "outline"}
+                    size="sm"
                   >
-                    <Button
-                      variant={p === page ? "default" : "outline"}
-                      size="sm"
+                    <Link
+                      href={url.pathname + "?" + url.searchParams.toString()}
+                      aria-current={p === page ? "page" : undefined}
                     >
                       {p}
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 );
               })}
-            </div>
+            </nav>
           )}
         </div>
       </div>

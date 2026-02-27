@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getProductBySlug, getRelatedProducts } from "@/actions/products";
 import { AddToCartButton } from "@/components/product/AddToCartButton";
 import { ProductCard } from "@/components/product/ProductCard";
+import { VariantSelector } from "@/components/product/VariantSelector";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ShoppingBag, Star } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 
 export const revalidate = 900;
 
@@ -34,7 +37,11 @@ export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps) {
   const { locale, slug } = await params;
-  const product = await getProductBySlug(slug);
+  const [product, t, tc] = await Promise.all([
+    getProductBySlug(slug),
+    getTranslations("product"),
+    getTranslations("common"),
+  ]);
 
   if (!product) notFound();
 
@@ -44,8 +51,6 @@ export default async function ProductDetailPage({
     4,
   );
 
-  const t = await getTranslations("product");
-  const tc = await getTranslations("common");
   const isArabic = locale === "ar";
 
   const name = isArabic ? product.name_ar : product.name_en;
@@ -79,7 +84,6 @@ export default async function ProductDetailPage({
       : `SAR ${product.compare_at_price.toFixed(2)}`
     : null;
 
-  // Default to first active variant
   const defaultVariant = activeVariants[0] ?? null;
 
   return (
@@ -87,13 +91,15 @@ export default async function ProductDetailPage({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
         {/* Images */}
         <div className="space-y-3">
-          {/* Primary Image */}
-          <div className="aspect-square rounded-lg overflow-hidden border bg-muted">
+          <div className="aspect-square rounded-lg overflow-hidden border bg-muted relative">
             {primaryImage ? (
-              <img
+              <Image
                 src={primaryImage.url}
                 alt={name}
-                className="w-full h-full object-cover"
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+                priority
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
@@ -101,18 +107,20 @@ export default async function ProductDetailPage({
               </div>
             )}
           </div>
-          {/* Thumbnail Strip */}
           {sortedImages.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {sortedImages.map((img: any) => (
+            <div className="flex gap-2 overflow-x-auto pb-1" role="list" aria-label={isArabic ? "صور المنتج" : "Product images"}>
+              {sortedImages.map((img: any, index: number) => (
                 <div
                   key={img.id}
-                  className="relative shrink-0 w-20 h-20 rounded-md overflow-hidden border cursor-pointer hover:border-primary transition-colors"
+                  role="listitem"
+                  className="relative shrink-0 w-20 h-20 rounded-md overflow-hidden border hover:border-primary transition-colors"
                 >
-                  <img
+                  <Image
                     src={img.url}
-                    alt={name}
-                    className="w-full h-full object-cover"
+                    alt={`${name} - ${isArabic ? "صورة" : "image"} ${index + 1}`}
+                    fill
+                    sizes="80px"
+                    className="object-cover"
                   />
                 </div>
               ))}
@@ -122,20 +130,19 @@ export default async function ProductDetailPage({
 
         {/* Product Info */}
         <div className="space-y-6">
-          {/* Breadcrumb */}
           {categoryName && (
-            <div className="text-sm text-muted-foreground">
-              <a href={`/${locale}/products`} className="hover:text-primary">
+            <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
+              <Link href={`/${locale}/products`} className="hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
                 {isArabic ? "المنتجات" : "Products"}
-              </a>
+              </Link>
               {" / "}
-              <a
+              <Link
                 href={`/${locale}/categories/${product.categories?.slug}`}
-                className="hover:text-primary"
+                className="hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
               >
                 {categoryName}
-              </a>
-            </div>
+              </Link>
+            </nav>
           )}
 
           <div>
@@ -147,7 +154,6 @@ export default async function ProductDetailPage({
             )}
           </div>
 
-          {/* Price */}
           <div className="flex items-center gap-3">
             <span className="text-3xl font-bold">{priceDisplay}</span>
             {isOnSale && comparePriceDisplay && (
@@ -162,33 +168,14 @@ export default async function ProductDetailPage({
 
           <Separator />
 
-          {/* Variants */}
-          {activeVariants.length > 0 && (
-            <div>
-              {/* Group by option name */}
-              {activeVariants[0]?.option1_name && (
-                <div className="space-y-3">
-                  <p className="font-medium text-sm">
-                    {t("select_variant", {
-                      option: activeVariants[0].option1_name,
-                    })}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {activeVariants.map((variant: any) => (
-                      <div
-                        key={variant.id}
-                        className="px-4 py-2 border rounded-md text-sm font-medium cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors"
-                      >
-                        {variant.option1_value}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+          {activeVariants.length > 0 && activeVariants[0]?.option1_name && (
+            <VariantSelector
+              variants={activeVariants}
+              optionName={activeVariants[0].option1_name}
+              label={t("select_variant", { option: activeVariants[0].option1_name })}
+            />
           )}
 
-          {/* Add to Cart — Client component for interactivity */}
           <AddToCartButton
             product={{
               id: product.id,
@@ -216,7 +203,6 @@ export default async function ProductDetailPage({
             }}
           />
 
-          {/* Description */}
           {description && (
             <div>
               <Separator className="mb-4" />
@@ -227,7 +213,6 @@ export default async function ProductDetailPage({
             </div>
           )}
 
-          {/* Meta info */}
           <div className="text-xs text-muted-foreground space-y-1">
             {product.sku && (
               <p>
@@ -243,7 +228,6 @@ export default async function ProductDetailPage({
         </div>
       </div>
 
-      {/* Related Products */}
       {relatedProducts.length > 0 && (
         <div className="mt-16">
           <h2 className="text-2xl font-bold mb-6">{t("related_products")}</h2>

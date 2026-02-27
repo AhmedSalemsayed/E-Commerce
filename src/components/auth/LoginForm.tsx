@@ -39,6 +39,8 @@ export function LoginForm({ locale, translations: t }: LoginFormProps) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const isArabic = locale === "ar";
+
   const {
     register,
     handleSubmit,
@@ -52,7 +54,7 @@ export function LoginForm({ locale, translations: t }: LoginFormProps) {
     startTransition(async () => {
       const result = await signIn(data, locale);
       if (!result.success) {
-        setServerError(result.error ?? "An error occurred");
+        setServerError(result.error ?? (isArabic ? "حدث خطأ" : "An error occurred"));
       }
     });
   };
@@ -66,7 +68,7 @@ export function LoginForm({ locale, translations: t }: LoginFormProps) {
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {serverError && (
-            <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+            <div role="alert" className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
               {serverError}
             </div>
           )}
@@ -78,10 +80,12 @@ export function LoginForm({ locale, translations: t }: LoginFormProps) {
               type="email"
               placeholder={t.emailPlaceholder}
               autoComplete="email"
+              aria-invalid={!!errors.email}
+              aria-describedby={errors.email ? "email-error" : undefined}
               {...register("email")}
             />
             {errors.email && (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
+              <p id="email-error" className="text-sm text-destructive">{errors.email.message}</p>
             )}
           </div>
 
@@ -90,7 +94,7 @@ export function LoginForm({ locale, translations: t }: LoginFormProps) {
               <Label htmlFor="password">{t.password}</Label>
               <Link
                 href={`/${locale}/forgot-password`}
-                className="text-sm text-muted-foreground hover:text-primary underline-offset-4 hover:underline"
+                className="text-sm text-muted-foreground hover:text-primary hover:underline underline-offset-4 focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
               >
                 {t.forgot}
               </Link>
@@ -101,6 +105,8 @@ export function LoginForm({ locale, translations: t }: LoginFormProps) {
                 type={showPassword ? "text" : "password"}
                 placeholder={t.passwordPlaceholder}
                 autoComplete="current-password"
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? "password-error" : undefined}
                 {...register("password")}
                 className="pr-10"
               />
@@ -108,7 +114,7 @@ export function LoginForm({ locale, translations: t }: LoginFormProps) {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute inset-y-0 end-0 flex items-center pe-3 text-muted-foreground hover:text-foreground"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? (isArabic ? "إخفاء كلمة المرور" : "Hide password") : (isArabic ? "إظهار كلمة المرور" : "Show password")}
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -118,7 +124,7 @@ export function LoginForm({ locale, translations: t }: LoginFormProps) {
               </button>
             </div>
             {errors.password && (
-              <p className="text-sm text-destructive">
+              <p id="password-error" className="text-sm text-destructive">
                 {errors.password.message}
               </p>
             )}

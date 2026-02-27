@@ -69,22 +69,22 @@ export function Footer({ locale, storeName }: FooterProps) {
             </p>
             <div className="flex gap-3">
               <a
-                href="#"
-                className="text-muted-foreground hover:text-primary transition-colors"
+                href="https://example.com"
+                className="text-muted-foreground hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
                 aria-label="Instagram"
               >
                 <Instagram className="h-5 w-5" />
               </a>
               <a
-                href="#"
-                className="text-muted-foreground hover:text-primary transition-colors"
+                href="https://example.com"
+                className="text-muted-foreground hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
                 aria-label="Twitter"
               >
                 <Twitter className="h-5 w-5" />
               </a>
               <a
-                href="#"
-                className="text-muted-foreground hover:text-primary transition-colors"
+                href="https://example.com"
+                className="text-muted-foreground hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
                 aria-label="Facebook"
               >
                 <Facebook className="h-5 w-5" />
@@ -92,6 +92,7 @@ export function Footer({ locale, storeName }: FooterProps) {
             </div>
           </div>
 
+          <nav aria-label="Footer" className="contents">
           {/* Shop */}
           <div>
             <h3 className="font-semibold mb-4">
@@ -102,7 +103,7 @@ export function Footer({ locale, storeName }: FooterProps) {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                    className="text-sm text-muted-foreground hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
                   >
                     {link.label}
                   </Link>
@@ -121,7 +122,7 @@ export function Footer({ locale, storeName }: FooterProps) {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                    className="text-sm text-muted-foreground hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
                   >
                     {link.label}
                   </Link>
@@ -140,7 +141,7 @@ export function Footer({ locale, storeName }: FooterProps) {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                    className="text-sm text-muted-foreground hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
                   >
                     {link.label}
                   </Link>
@@ -148,6 +149,7 @@ export function Footer({ locale, storeName }: FooterProps) {
               ))}
             </ul>
           </div>
+          </nav>
         </div>
 
         <Separator className="my-8" />
@@ -160,13 +162,13 @@ export function Footer({ locale, storeName }: FooterProps) {
           <div className="flex items-center gap-4">
             <Link
               href={`/${locale}/terms`}
-              className="hover:text-primary transition-colors"
+              className="hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
             >
               {isArabic ? "الشروط والأحكام" : "Terms of Service"}
             </Link>
             <Link
               href={`/${locale}/privacy`}
-              className="hover:text-primary transition-colors"
+              className="hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
             >
               {isArabic ? "سياسة الخصوصية" : "Privacy Policy"}
             </Link>

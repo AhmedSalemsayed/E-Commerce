@@ -83,6 +83,7 @@ CREATE INDEX idx_products_featured ON public.products(is_featured);
 CREATE INDEX idx_products_tags     ON public.products USING GIN(tags);
 CREATE INDEX idx_products_created  ON public.products(created_at DESC);
 CREATE INDEX idx_products_price    ON public.products(base_price);
+CREATE INDEX idx_products_active_created ON public.products(created_at DESC) WHERE is_active = TRUE;
 
 -- Full-text search index (English)
 CREATE INDEX idx_products_fts_en ON public.products
@@ -232,6 +233,8 @@ CREATE INDEX idx_orders_payment_intent ON public.orders(stripe_payment_intent_id
 CREATE INDEX idx_orders_session        ON public.orders(stripe_session_id);
 CREATE INDEX idx_orders_number         ON public.orders(order_number);
 CREATE INDEX idx_orders_created        ON public.orders(created_at DESC);
+CREATE INDEX idx_orders_coupon         ON public.orders(coupon_id);
+CREATE INDEX idx_orders_paid_created   ON public.orders(created_at DESC) WHERE payment_status = 'paid';
 
 -- ============================================================
 -- ORDER ITEMS
@@ -270,6 +273,7 @@ CREATE TABLE public.order_status_history (
 );
 
 CREATE INDEX idx_order_history_order ON public.order_status_history(order_id);
+CREATE INDEX idx_order_history_changed_by ON public.order_status_history(changed_by);
 
 -- ============================================================
 -- REVIEWS
@@ -290,6 +294,7 @@ CREATE TABLE public.reviews (
 CREATE INDEX idx_reviews_product  ON public.reviews(product_id);
 CREATE INDEX idx_reviews_user     ON public.reviews(user_id);
 CREATE INDEX idx_reviews_approved ON public.reviews(product_id, is_approved);
+CREATE INDEX idx_reviews_order   ON public.reviews(order_id);
 
 -- ============================================================
 -- WISHLIST ITEMS
@@ -302,7 +307,8 @@ CREATE TABLE public.wishlist_items (
   UNIQUE (user_id, product_id)
 );
 
-CREATE INDEX idx_wishlist_user ON public.wishlist_items(user_id);
+CREATE INDEX idx_wishlist_user    ON public.wishlist_items(user_id);
+CREATE INDEX idx_wishlist_product ON public.wishlist_items(product_id);
 
 -- ============================================================
 -- SITE SETTINGS (Key-value store for store configuration)

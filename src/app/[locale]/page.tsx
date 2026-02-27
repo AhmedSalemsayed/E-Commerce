@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -70,7 +71,7 @@ export default async function HomePage({ params }: HomePageProps) {
   const isArabic = locale === "ar";
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <main id="main-content" className="flex flex-col min-h-screen">
       {/* Hero Section */}
       <section className="relative bg-gradient-to-br from-slate-900 to-slate-700 text-white">
         <div className="container mx-auto px-4 py-24 md:py-32">
@@ -85,12 +86,12 @@ export default async function HomePage({ params }: HomePageProps) {
               {t("hero_subtitle")}
             </p>
             <div className="flex flex-wrap gap-4">
-              <Link href={`/${locale}/products`}>
-                <Button size="lg" className="gap-2">
+              <Button asChild size="lg" className="gap-2">
+                <Link href={`/${locale}/products`}>
                   <ShoppingBag className="h-5 w-5" />
                   {t("hero_cta")}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </div>
         </div>
@@ -131,7 +132,7 @@ export default async function HomePage({ params }: HomePageProps) {
               </h2>
               <Link
                 href={`/${locale}/products`}
-                className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors"
+                className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t("view_all")}
                 <ArrowRight className="h-4 w-4" />
@@ -142,14 +143,16 @@ export default async function HomePage({ params }: HomePageProps) {
                 <Link
                   key={category.id}
                   href={`/${locale}/categories/${category.slug}`}
-                  className="group relative rounded-lg overflow-hidden bg-card border hover:border-primary transition-colors"
+                  className="group relative rounded-lg overflow-hidden bg-card border hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div className="aspect-square bg-muted flex items-center justify-center">
+                  <div className="aspect-square bg-muted flex items-center justify-center relative">
                     {category.image_url ? (
-                      <img
+                      <Image
                         src={category.image_url}
                         alt={isArabic ? category.name_ar : category.name_en}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        fill
+                        sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                        className="object-cover group-hover:scale-105 transition-transform duration-300 motion-reduce:transform-none motion-reduce:transition-none"
                       />
                     ) : (
                       <ShoppingBag className="h-12 w-12 text-muted-foreground" />
@@ -177,7 +180,7 @@ export default async function HomePage({ params }: HomePageProps) {
               </h2>
               <Link
                 href={`/${locale}/products`}
-                className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors"
+                className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t("view_all")}
                 <ArrowRight className="h-4 w-4" />
@@ -198,15 +201,17 @@ export default async function HomePage({ params }: HomePageProps) {
                   <Link
                     key={product.id}
                     href={`/${locale}/products/${product.slug}`}
-                    className="group"
+                    className="group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
                   >
                     <div className="relative rounded-lg overflow-hidden border bg-card">
-                      <div className="aspect-square bg-muted overflow-hidden">
+                      <div className="aspect-square bg-muted overflow-hidden relative">
                         {primaryImage ? (
-                          <img
+                          <Image
                             src={primaryImage.url}
                             alt={name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            fill
+                            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                            className="object-cover group-hover:scale-105 transition-transform duration-300 motion-reduce:transform-none motion-reduce:transition-none"
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
@@ -258,13 +263,13 @@ export default async function HomePage({ params }: HomePageProps) {
               ? "سجل الآن واحصل على خصم 10٪ على طلبك الأول"
               : "Sign up now and get 10% off your first order"}
           </p>
-          <Link href={`/${locale}/register`}>
-            <Button variant="secondary" size="lg">
+          <Button asChild variant="secondary" size="lg">
+            <Link href={`/${locale}/register`}>
               {isArabic ? "إنشاء حساب" : "Create Account"}
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ShoppingBag, Heart } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils/cn";
 
@@ -50,15 +50,17 @@ export function ProductCard({
     : null;
 
   return (
-    <Link href={`/${locale}/products/${product.slug}`} className="group block">
-      <div className="relative rounded-lg overflow-hidden border bg-card hover:border-primary/50 transition-all duration-200 hover:shadow-md">
+    <Link href={`/${locale}/products/${product.slug}`} className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg">
+      <div className="relative rounded-lg overflow-hidden border bg-card hover:border-primary/50 transition-all duration-200 motion-reduce:transition-none hover:shadow-md">
         {/* Image */}
         <div className="relative aspect-square bg-muted overflow-hidden">
           {primaryImage ? (
-            <img
+            <Image
               src={primaryImage.url}
               alt={name}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              fill
+              sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+              className="object-cover group-hover:scale-105 transition-transform duration-300 motion-reduce:transform-none motion-reduce:transition-none"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">

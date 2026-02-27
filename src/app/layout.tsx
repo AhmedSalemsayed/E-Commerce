@@ -36,6 +36,9 @@ export default async function RootLayout({
       <body
         className={`${inter.variable} ${notoSansArabic.variable} min-h-screen bg-background font-sans antialiased`}
       >
+        <a href="#main-content" className="skip-nav">
+          {locale === "ar" ? "تخطي إلى المحتوى" : "Skip to content"}
+        </a>
         {children}
       </body>
     </html>

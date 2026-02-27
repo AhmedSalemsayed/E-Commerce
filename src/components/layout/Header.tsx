@@ -70,6 +70,7 @@ export function Header({
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={pathname === link.href ? "page" : undefined}
                 className={cn(
                   "text-sm font-medium transition-colors hover:text-primary",
                   pathname === link.href
@@ -98,7 +99,7 @@ export function Header({
 
             {/* Wishlist */}
             {isAuthenticated && (
-              <Button variant="ghost" size="icon" aria-label="Wishlist" asChild>
+              <Button variant="ghost" size="icon" aria-label={isArabic ? "قائمة الأمنيات" : "Wishlist"} asChild>
                 <Link href={`/${locale}/wishlist`}>
                   <Heart className="h-5 w-5" />
                 </Link>
@@ -148,7 +149,7 @@ export function Header({
               size="icon"
               className="md:hidden"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Menu"
+              aria-label={isArabic ? "القائمة" : "Menu"}
             >
               <Menu className="h-5 w-5" />
             </Button>

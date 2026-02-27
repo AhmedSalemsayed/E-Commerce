@@ -1,5 +1,6 @@
 "use server";
 
+import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { type Database } from "@/types/database";
 
@@ -100,7 +101,7 @@ export async function getProducts(
   };
 }
 
-export async function getProductBySlug(slug: string) {
+export const getProductBySlug = cache(async function getProductBySlug(slug: string) {
   const supabase = await createSupabaseServerClient();
 
   const { data, error } = await supabase
@@ -119,7 +120,7 @@ export async function getProductBySlug(slug: string) {
 
   if (error) return null;
   return data as any;
-}
+});
 
 export async function getFeaturedProducts(limit = 8) {
   const supabase = await createSupabaseServerClient();

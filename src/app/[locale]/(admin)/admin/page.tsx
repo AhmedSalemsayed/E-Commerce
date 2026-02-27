@@ -1,8 +1,8 @@
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { requireAdmin } from "@/lib/supabase/server";
 import { getDashboardStats } from "@/actions/admin/dashboard";
 import { Badge } from "@/components/ui/badge";
-import { SalesChart } from "@/components/admin/SalesChart";
 import {
   DollarSign,
   ShoppingCart,
@@ -10,6 +10,11 @@ import {
   TrendingUp,
   AlertTriangle,
 } from "lucide-react";
+
+const SalesChart = dynamic(
+  () => import("@/components/admin/SalesChart").then((mod) => mod.SalesChart),
+  { ssr: false },
+);
 
 interface AdminPageProps {
   params: Promise<{ locale: string }>;

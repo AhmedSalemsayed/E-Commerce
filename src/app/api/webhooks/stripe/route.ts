@@ -109,7 +109,6 @@ async function handleSuccessfulCheckout(
 
   const metadata = session.metadata ?? {};
   const userId = metadata.userId || null;
-  const locale = metadata.locale || "en";
   let cartItems: any[] = [];
   let shipping: any = {};
   let couponId: string | null = null;
@@ -167,39 +166,55 @@ async function handleSuccessfulCheckout(
     return;
   }
 
-  // Insert order items and decrement inventory
-  for (const item of cartItems) {
-    // Get current product data for snapshot
-    const { data: variant } = await admin
-      .from("product_variants")
-      .select(
-        "id, sku, price, inventory_qty, products(id, name_en, name_ar, base_price)",
-      )
-      .eq("id", item.variantId)
-      .single();
+  // Batch fetch all variants in a single query (fixes N+1)
+  const variantIds = cartItems.map((item) => item.variantId).filter(Boolean);
+  const { data: variants } = await admin
+    .from("product_variants")
+    .select(
+      "id, sku, price, inventory_qty, products(id, name_en, name_ar, base_price)",
+    )
+    .in("id", variantIds);
 
+  const variantMap = new Map(
+    (variants ?? []).map((v) => [v.id, v]),
+  );
+
+  // Build all order items for batch insert
+  const orderItemsToInsert = cartItems
+    .map((item) => {
+      const variant = variantMap.get(item.variantId);
+      if (!variant) return null;
+
+      const product = variant.products as any;
+      const unitPrice =
+        item.dbPrice ?? variant.price ?? product?.base_price ?? item.price;
+
+      return {
+        order_id: order.id,
+        product_id: product?.id ?? item.productId,
+        variant_id: item.variantId,
+        product_name_en: product?.name_en ?? item.name_en,
+        product_name_ar: product?.name_ar ?? item.name_ar,
+        variant_title: item.variantTitle,
+        sku: variant.sku ?? item.sku,
+        image_url: item.imageUrl,
+        unit_price: unitPrice,
+        quantity: item.quantity,
+        total_price: unitPrice * item.quantity,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  // Single batch insert for all order items
+  if (orderItemsToInsert.length > 0) {
+    await admin.from("order_items").insert(orderItemsToInsert);
+  }
+
+  // Decrement inventory for each variant
+  for (const item of cartItems) {
+    const variant = variantMap.get(item.variantId);
     if (!variant) continue;
 
-    const product = variant.products as any;
-    const unitPrice =
-      item.dbPrice ?? variant.price ?? product?.base_price ?? item.price;
-
-    // Insert order item
-    await admin.from("order_items").insert({
-      order_id: order.id,
-      product_id: product?.id ?? item.productId,
-      variant_id: item.variantId,
-      product_name_en: product?.name_en ?? item.name_en,
-      product_name_ar: product?.name_ar ?? item.name_ar,
-      variant_title: item.variantTitle,
-      sku: variant.sku ?? item.sku,
-      image_url: item.imageUrl,
-      unit_price: unitPrice,
-      quantity: item.quantity,
-      total_price: unitPrice * item.quantity,
-    });
-
-    // Decrement inventory
     await admin
       .from("product_variants")
       .update({
@@ -208,19 +223,9 @@ async function handleSuccessfulCheckout(
       .eq("id", item.variantId);
   }
 
-  // Increment coupon usage
+  // Atomic coupon counter increment (fixes race condition)
   if (couponId) {
-    const { data: coupon } = await admin
-      .from("coupons")
-      .select("used_count")
-      .eq("id", couponId)
-      .single();
-    if (coupon) {
-      await admin
-        .from("coupons")
-        .update({ used_count: coupon.used_count + 1 })
-        .eq("id", couponId);
-    }
+    await admin.rpc("increment_coupon_usage" as any, { p_coupon_id: couponId });
   }
 
   console.log(`Order ${order.order_number} created successfully`);
