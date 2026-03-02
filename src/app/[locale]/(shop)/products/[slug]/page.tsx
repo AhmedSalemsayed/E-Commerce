@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -6,9 +7,11 @@ import { getTranslations } from "next-intl/server";
 import { getProductBySlug, getRelatedProducts } from "@/actions/products";
 import { AddToCartButton } from "@/components/product/AddToCartButton";
 import { ProductCard } from "@/components/product/ProductCard";
+import { ProductCardSkeleton } from "@/components/skeletons";
 import { VariantSelector } from "@/components/product/VariantSelector";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ShoppingBag } from "lucide-react";
 
 export const revalidate = 900;
@@ -44,12 +47,6 @@ export default async function ProductDetailPage({
   ]);
 
   if (!product) notFound();
-
-  const relatedProducts = await getRelatedProducts(
-    product.id,
-    product.category_id,
-    4,
-  );
 
   const isArabic = locale === "ar";
 
@@ -108,7 +105,11 @@ export default async function ProductDetailPage({
             )}
           </div>
           {sortedImages.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-1" role="list" aria-label={isArabic ? "صور المنتج" : "Product images"}>
+            <div
+              className="flex gap-2 overflow-x-auto pb-1"
+              role="list"
+              aria-label={isArabic ? "صور المنتج" : "Product images"}
+            >
               {sortedImages.map((img: any, index: number) => (
                 <div
                   key={img.id}
@@ -131,8 +132,14 @@ export default async function ProductDetailPage({
         {/* Product Info */}
         <div className="space-y-6">
           {categoryName && (
-            <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-              <Link href={`/${locale}/products`} className="hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
+            <nav
+              aria-label="Breadcrumb"
+              className="text-sm text-muted-foreground"
+            >
+              <Link
+                href={`/${locale}/products`}
+                className="hover:text-primary focus-visible:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              >
                 {isArabic ? "المنتجات" : "Products"}
               </Link>
               {" / "}
@@ -172,7 +179,9 @@ export default async function ProductDetailPage({
             <VariantSelector
               variants={activeVariants}
               optionName={activeVariants[0].option1_name}
-              label={t("select_variant", { option: activeVariants[0].option1_name })}
+              label={t("select_variant", {
+                option: activeVariants[0].option1_name,
+              })}
             />
           )}
 
@@ -228,24 +237,68 @@ export default async function ProductDetailPage({
         </div>
       </div>
 
-      {relatedProducts.length > 0 && (
-        <div className="mt-16">
-          <h2 className="text-2xl font-bold mb-6">{t("related_products")}</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {relatedProducts.map((related: any) => (
-              <ProductCard
-                key={related.id}
-                product={related}
-                locale={locale}
-                translations={{
-                  sale: isArabic ? "تخفيض" : "Sale",
-                  outOfStock: isArabic ? "نفد" : "Out of Stock",
-                }}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+      <Suspense fallback={<RelatedProductsSkeleton />}>
+        <RelatedProducts
+          productId={product.id}
+          categoryId={product.category_id}
+          locale={locale}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Async sub-component — streams in after main product info renders  */
+/* ------------------------------------------------------------------ */
+
+async function RelatedProducts({
+  productId,
+  categoryId,
+  locale,
+}: {
+  productId: string;
+  categoryId: string;
+  locale: string;
+}) {
+  const [relatedProducts, t] = await Promise.all([
+    getRelatedProducts(productId, categoryId, 4),
+    getTranslations("product"),
+  ]);
+
+  if (relatedProducts.length === 0) return null;
+
+  const isArabic = locale === "ar";
+
+  return (
+    <div className="mt-16">
+      <h2 className="text-2xl font-bold mb-6">{t("related_products")}</h2>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {relatedProducts.map((related: any) => (
+          <ProductCard
+            key={related.id}
+            product={related}
+            locale={locale}
+            translations={{
+              sale: isArabic ? "تخفيض" : "Sale",
+              outOfStock: isArabic ? "نفد" : "Out of Stock",
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RelatedProductsSkeleton() {
+  return (
+    <div className="mt-16">
+      <Skeleton className="h-8 w-48 mb-6" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <ProductCardSkeleton key={i} />
+        ))}
+      </div>
     </div>
   );
 }

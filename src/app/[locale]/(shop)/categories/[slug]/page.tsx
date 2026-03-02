@@ -62,22 +62,6 @@ export default async function CategoryPage({
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Header
-        locale={locale}
-        storeName={storeName}
-        isAuthenticated={false}
-        translations={{
-          home: isArabic ? "الرئيسية" : "Home",
-          products: isArabic ? "المنتجات" : "Products",
-          categories: isArabic ? "الفئات" : "Categories",
-          searchPlaceholder: isArabic ? "ابحث..." : "Search...",
-          cart: isArabic ? "السلة" : "Cart",
-          account: isArabic ? "حسابي" : "Account",
-          login: isArabic ? "تسجيل الدخول" : "Sign In",
-          logout: isArabic ? "تسجيل الخروج" : "Sign Out",
-          switchTo: isArabic ? "English" : "العربية",
-        }}
-      />
       <main className="flex-1 container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold">{categoryName}</h1>
@@ -102,7 +86,12 @@ export default async function CategoryPage({
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {products.map((product: any) => (
-              <ProductCard key={product.id} product={product} locale={locale} translations={productTranslations} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                locale={locale}
+                translations={productTranslations}
+              />
             ))}
           </div>
         )}
@@ -125,7 +114,6 @@ export default async function CategoryPage({
           </div>
         )}
       </main>
-      <Footer locale={locale} storeName={storeName} />
     </div>
   );
 }

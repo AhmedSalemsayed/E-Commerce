@@ -6,12 +6,20 @@ interface VariantSelectorProps {
   label: string;
 }
 
-export function VariantSelector({ variants, optionName, label }: VariantSelectorProps) {
+export function VariantSelector({
+  variants,
+  optionName,
+  label,
+}: VariantSelectorProps) {
   return (
     <div>
       <div className="space-y-3">
         <p className="font-medium text-sm">{label}</p>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={optionName}>
+        <div
+          className="flex flex-wrap gap-2"
+          role="radiogroup"
+          aria-label={optionName}
+        >
           {variants.map((variant) => (
             <button
               key={variant.id}

@@ -1,11 +1,17 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { useCartStore } from "@/store/cart-store";
+import {
+  useCartStore,
+  selectSubtotal,
+  selectDiscountAmount,
+  selectTotal,
+} from "@/store/cart-store";
 
 interface CartPageClientProps {
   locale: string;
@@ -29,17 +35,26 @@ export function CartPageClient({
   locale,
   translations: t,
 }: CartPageClientProps) {
-  const {
-    items,
-    removeItem,
-    updateQuantity,
-    subtotal,
-    discountAmount,
-    total,
-    coupon,
-  } = useCartStore();
+  const items = useCartStore((s) => s.items);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const coupon = useCartStore((s) => s.coupon);
+  const subtotal = useCartStore(selectSubtotal);
+  const discountAmount = useCartStore(selectDiscountAmount);
+  const total = useCartStore(selectTotal);
+
+  // Zustand persist rehydrates from localStorage asynchronously.
+  // Wait for hydration before rendering so we don't flash the empty state.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   const isArabic = locale === "ar";
+
+  if (!hydrated) {
+    return null;
+  }
 
   if (items.length === 0) {
     return (

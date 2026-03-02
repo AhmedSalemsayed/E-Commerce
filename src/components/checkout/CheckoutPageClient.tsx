@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,7 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { useCartStore } from "@/store/cart-store";
+import {
+  useCartStore,
+  selectSubtotal,
+  selectDiscountAmount,
+  selectTotal,
+} from "@/store/cart-store";
 import { createCheckoutSession } from "@/actions/checkout";
 import {
   checkoutShippingSchema,
@@ -28,11 +33,21 @@ export function CheckoutPageClient({
   isAuthenticated,
 }: CheckoutPageClientProps) {
   const router = useRouter();
-  const { items, subtotal, discountAmount, total, coupon } = useCartStore();
+  const items = useCartStore((s) => s.items);
+  const coupon = useCartStore((s) => s.coupon);
+  const subtotal = useCartStore(selectSubtotal);
+  const discountAmount = useCartStore(selectDiscountAmount);
+  const total = useCartStore(selectTotal);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const isArabic = locale === "ar";
+
+  // Zustand persist rehydrates from localStorage asynchronously.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   const {
     register,
@@ -42,6 +57,10 @@ export function CheckoutPageClient({
     resolver: zodResolver(checkoutShippingSchema),
     defaultValues: { country: "SA" },
   });
+
+  if (!hydrated) {
+    return null;
+  }
 
   if (items.length === 0) {
     router.push(`/${locale}/cart`);
