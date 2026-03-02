@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { CartDrawer } from "@/components/cart/CartDrawer";
 import { getStoreSettings } from "@/lib/queries/settings";
 import { HeaderSkeleton, FooterSkeleton } from "@/components/skeletons";
 
@@ -62,6 +63,7 @@ export default async function ShopLayout({
       <Suspense fallback={<FooterSkeleton />}>
         <AsyncFooter locale={locale} />
       </Suspense>
+      <CartDrawer locale={locale} />
     </div>
   );
 }
