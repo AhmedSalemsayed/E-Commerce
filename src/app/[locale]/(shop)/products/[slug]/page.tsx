@@ -4,8 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getProductBySlug, getRelatedProducts } from "@/actions/products";
 import { AddToCartButton } from "@/components/product/AddToCartButton";
+import { WishlistButton } from "@/components/product/WishlistButton";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductCardSkeleton } from "@/components/skeletons";
 import { VariantSelector } from "@/components/product/VariantSelector";
@@ -40,8 +42,10 @@ export default async function ProductDetailPage({
   params,
 }: ProductDetailPageProps) {
   const { locale, slug } = await params;
-  const [product, t, tc] = await Promise.all([
+  const supabase = await createSupabaseServerClient();
+  const [product, { data: { user } }, t, tc] = await Promise.all([
     getProductBySlug(slug),
+    supabase.auth.getUser(),
     getTranslations("product"),
     getTranslations("common"),
   ]);
@@ -209,6 +213,19 @@ export default async function ProductDetailPage({
                 ? "تمت الإضافة إلى السلة!"
                 : "Added to cart!",
               viewCart: isArabic ? "عرض السلة" : "View Cart",
+            }}
+          />
+
+          <WishlistButton
+            productId={product.id}
+            locale={locale}
+            isAuthenticated={!!user}
+            translations={{
+              add: t("add_to_wishlist"),
+              remove: t("remove_from_wishlist"),
+              loginRequired: isArabic
+                ? "يرجى تسجيل الدخول أولاً"
+                : "Please sign in first",
             }}
           />
 
