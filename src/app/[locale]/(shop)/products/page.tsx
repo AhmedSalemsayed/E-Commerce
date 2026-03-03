@@ -4,6 +4,7 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { getProducts, getCategories } from "@/actions/products";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Pagination } from "@/components/ui/pagination";
 import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
 import { SortSelect } from "@/components/product/SortSelect";
@@ -168,9 +169,11 @@ export default async function ProductsPage({
             </div>
           )}
 
-          {totalPages > 1 && (
-            <nav aria-label={isArabic ? "التصفح" : "Pagination"} className="flex justify-center gap-2 mt-10">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => {
+          <div className="mt-10">
+            <Pagination
+              currentPage={page}
+              totalPages={totalPages}
+              buildHref={(p) => {
                 const url = new URL(
                   `/${locale}/products`,
                   process.env.NEXT_PUBLIC_APP_URL,
@@ -178,25 +181,10 @@ export default async function ProductsPage({
                 if (p !== 1) url.searchParams.set("page", String(p));
                 if (sp.sort) url.searchParams.set("sort", sp.sort);
                 if (sp.category) url.searchParams.set("category", sp.category);
-
-                return (
-                  <Button
-                    key={p}
-                    asChild
-                    variant={p === page ? "default" : "outline"}
-                    size="sm"
-                  >
-                    <Link
-                      href={url.pathname + "?" + url.searchParams.toString()}
-                      aria-current={p === page ? "page" : undefined}
-                    >
-                      {p}
-                    </Link>
-                  </Button>
-                );
-              })}
-            </nav>
-          )}
+                return url.pathname + "?" + url.searchParams.toString();
+              }}
+            />
+          </div>
         </div>
       </div>
     </div>

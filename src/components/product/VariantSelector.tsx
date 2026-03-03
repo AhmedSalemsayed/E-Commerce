@@ -1,7 +1,7 @@
 "use client";
 
 interface VariantSelectorProps {
-  variants: { id: string; option1_value: string }[];
+  variants: { id: string; option1_value: string | null }[];
   optionName: string;
   label: string;
 }

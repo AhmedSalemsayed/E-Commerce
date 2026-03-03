@@ -1,38 +1,19 @@
 import Link from "next/link";
-import { requireAuth } from "@/lib/supabase/server";
 import { getOrders } from "@/actions/orders";
 import { Badge } from "@/components/ui/badge";
+import { statusVariant, statusLabelAr } from "@/lib/constants/order";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface OrdersPageProps {
   params: Promise<{ locale: string }>;
 }
 
-const statusVariant: Record<string, any> = {
-  pending: "warning",
-  confirmed: "success",
-  processing: "secondary",
-  shipped: "secondary",
-  delivered: "success",
-  cancelled: "destructive",
-  refunded: "outline",
-};
-
-const statusLabelAr: Record<string, string> = {
-  pending: "قيد الانتظار",
-  confirmed: "مؤكد",
-  processing: "قيد التجهيز",
-  shipped: "تم الشحن",
-  delivered: "تم التوصيل",
-  cancelled: "ملغي",
-  refunded: "مسترجع",
-};
-
 export default async function OrdersPage({ params }: OrdersPageProps) {
   const { locale } = await params;
-  await requireAuth(locale);
   const isArabic = locale === "ar";
 
-  const orders = await getOrders(locale).catch(() => []);
+  const result = await getOrders(locale);
+  const orders = result.success ? result.data ?? [] : [];
 
   return (
     <div className="space-y-6">
@@ -95,9 +76,7 @@ export default async function OrdersPage({ params }: OrdersPageProps) {
                       : order.status}
                   </Badge>
                   <span className="font-bold">
-                    {isArabic
-                      ? `${order.total_amount.toFixed(2)} ر.س`
-                      : `SAR ${order.total_amount.toFixed(2)}`}
+                    {formatPrice(order.total_amount, locale)}
                   </span>
                 </div>
               </div>

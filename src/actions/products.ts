@@ -2,9 +2,7 @@
 
 import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { type Database } from "@/types/database";
-
-type Product = Database["public"]["Tables"]["products"]["Row"];
+import type { Product } from "@/types/domain";
 
 export interface ProductFilters {
   categorySlug?: string;
@@ -94,7 +92,7 @@ export async function getProducts(
   if (error) throw error;
 
   return {
-    products: (data as any[]) ?? [],
+    products: (data ?? []) as ProductsResult["products"],
     total: count ?? 0,
     page,
     totalPages: Math.ceil((count ?? 0) / limit),
@@ -119,7 +117,7 @@ export const getProductBySlug = cache(async function getProductBySlug(slug: stri
     .single();
 
   if (error) return null;
-  return data as any;
+  return data;
 });
 
 export async function getFeaturedProducts(limit = 8) {
@@ -139,7 +137,7 @@ export async function getFeaturedProducts(limit = 8) {
     .order("created_at", { ascending: false })
     .limit(limit);
 
-  return (data as any[]) ?? [];
+  return data ?? [];
 }
 
 export async function getRelatedProducts(
@@ -167,7 +165,7 @@ export async function getRelatedProducts(
   }
 
   const { data } = await query.order("created_at", { ascending: false });
-  return (data as any[]) ?? [];
+  return data ?? [];
 }
 
 export async function searchProducts(query: string, limit = 20) {
@@ -194,4 +192,17 @@ export async function getCategories() {
     .order("sort_order");
 
   return data ?? [];
+}
+
+export async function getCategoryBySlug(slug: string) {
+  const supabase = await createSupabaseServerClient();
+
+  const { data } = await supabase
+    .from("categories")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .single();
+
+  return data;
 }

@@ -724,6 +724,10 @@ export type Database = {
           rank: number;
         }[];
       };
+      increment_coupon_usage: {
+        Args: { p_coupon_id: string };
+        Returns: undefined;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

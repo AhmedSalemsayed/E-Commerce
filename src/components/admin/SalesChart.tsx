@@ -9,6 +9,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface SalesChartProps {
   data: { date: string; revenue: number }[];
@@ -59,7 +60,7 @@ export function SalesChart({ data, isArabic }: SalesChartProps) {
         />
         <Tooltip
           formatter={(value: number) =>
-            isArabic ? `${value.toFixed(2)} ر.س` : `SAR ${value.toFixed(2)}`
+            formatPrice(value as number, isArabic ? "ar" : "en")
           }
         />
         <Area

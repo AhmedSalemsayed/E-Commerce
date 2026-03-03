@@ -7,9 +7,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { AddressFormFields } from "@/components/shared/AddressFormFields";
 import {
   useCartStore,
   selectSubtotal,
@@ -22,6 +21,7 @@ import {
   type CheckoutShippingInput,
 } from "@/lib/validations/address";
 import { toast } from "sonner";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface CheckoutPageClientProps {
   locale: string;
@@ -50,13 +50,30 @@ export function CheckoutPageClient({
   }, []);
 
   const {
-    register,
     handleSubmit,
     formState: { errors },
+    watch,
+    setValue,
   } = useForm<CheckoutShippingInput>({
     resolver: zodResolver(checkoutShippingSchema),
     defaultValues: { country: "SA" },
   });
+
+  const watchedValues = watch();
+
+  const handleFieldChange = (field: string, value: string) => {
+    setValue(field as keyof CheckoutShippingInput, value, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+  };
+
+  const fieldErrors: Partial<Record<string, string>> = {};
+  for (const key of Object.keys(errors) as (keyof typeof errors)[]) {
+    if (errors[key]?.message) {
+      fieldErrors[key] = errors[key].message;
+    }
+  }
 
   if (!hydrated) {
     return null;
@@ -119,114 +136,13 @@ export function CheckoutPageClient({
               <h2 className="text-lg font-semibold mb-4">
                 {isArabic ? "معلومات الشحن" : "Shipping Information"}
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2 space-y-2">
-                  <Label htmlFor="full_name">
-                    {isArabic ? "الاسم الكامل" : "Full Name"} <span aria-hidden="true">*</span>
-                  </Label>
-                  <Input
-                    id="full_name"
-                    aria-required="true"
-                    aria-invalid={!!errors.full_name}
-                    aria-describedby={errors.full_name ? "checkout-fullname-error" : undefined}
-                    {...register("full_name")}
-                  />
-                  {errors.full_name && (
-                    <p id="checkout-fullname-error" className="text-sm text-destructive">
-                      {errors.full_name.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="sm:col-span-2 space-y-2">
-                  <Label htmlFor="phone">
-                    {isArabic ? "رقم الهاتف" : "Phone Number"} <span aria-hidden="true">*</span>
-                  </Label>
-                  <Input
-                    id="phone"
-                    type="tel"
-                    aria-required="true"
-                    aria-invalid={!!errors.phone}
-                    aria-describedby={errors.phone ? "checkout-phone-error" : undefined}
-                    {...register("phone")}
-                  />
-                  {errors.phone && (
-                    <p id="checkout-phone-error" className="text-sm text-destructive">
-                      {errors.phone.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="sm:col-span-2 space-y-2">
-                  <Label htmlFor="line1">
-                    {isArabic ? "العنوان" : "Address"} <span aria-hidden="true">*</span>
-                  </Label>
-                  <Input
-                    id="line1"
-                    aria-required="true"
-                    aria-invalid={!!errors.line1}
-                    aria-describedby={errors.line1 ? "checkout-line1-error" : undefined}
-                    {...register("line1")}
-                  />
-                  {errors.line1 && (
-                    <p id="checkout-line1-error" className="text-sm text-destructive">
-                      {errors.line1.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="sm:col-span-2 space-y-2">
-                  <Label htmlFor="line2">
-                    {isArabic
-                      ? "تفاصيل إضافية (اختياري)"
-                      : "Address Line 2 (optional)"}
-                  </Label>
-                  <Input id="line2" {...register("line2")} />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="city">
-                    {isArabic ? "المدينة" : "City"} <span aria-hidden="true">*</span>
-                  </Label>
-                  <Input
-                    id="city"
-                    aria-required="true"
-                    aria-invalid={!!errors.city}
-                    aria-describedby={errors.city ? "checkout-city-error" : undefined}
-                    {...register("city")}
-                  />
-                  {errors.city && (
-                    <p id="checkout-city-error" className="text-sm text-destructive">
-                      {errors.city.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="state">
-                    {isArabic ? "المنطقة" : "State / Region"}
-                  </Label>
-                  <Input id="state" {...register("state")} />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="postal_code">
-                    {isArabic ? "الرمز البريدي" : "Postal Code"}
-                  </Label>
-                  <Input id="postal_code" {...register("postal_code")} />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="country">
-                    {isArabic ? "الدولة" : "Country"}
-                  </Label>
-                  <Input
-                    id="country"
-                    {...register("country")}
-                    defaultValue="SA"
-                  />
-                </div>
-              </div>
+              <AddressFormFields
+                values={watchedValues}
+                onChange={handleFieldChange}
+                locale={locale}
+                errors={fieldErrors}
+                idPrefix="checkout"
+              />
             </div>
 
             {serverError && (
@@ -298,9 +214,7 @@ export function CheckoutPageClient({
                       </p>
                     </div>
                     <span className="font-medium shrink-0">
-                      {isArabic
-                        ? `${(item.price * item.quantity).toFixed(2)} ر.س`
-                        : `SAR ${(item.price * item.quantity).toFixed(2)}`}
+                      {formatPrice(item.price * item.quantity, locale)}
                     </span>
                   </div>
                 );
@@ -313,9 +227,7 @@ export function CheckoutPageClient({
                   {isArabic ? "المجموع الفرعي" : "Subtotal"}
                 </span>
                 <span>
-                  {isArabic
-                    ? `${subtotal.toFixed(2)} ر.س`
-                    : `SAR ${subtotal.toFixed(2)}`}
+                  {formatPrice(subtotal, locale)}
                 </span>
               </div>
               {discountAmount > 0 && (
@@ -323,9 +235,7 @@ export function CheckoutPageClient({
                   <span>{isArabic ? "خصم" : "Discount"}</span>
                   <span>
                     -
-                    {isArabic
-                      ? `${discountAmount.toFixed(2)} ر.س`
-                      : `SAR ${discountAmount.toFixed(2)}`}
+                    {formatPrice(discountAmount, locale)}
                   </span>
                 </div>
               )}
@@ -333,16 +243,14 @@ export function CheckoutPageClient({
                 <span className="text-muted-foreground">
                   {isArabic ? "الشحن" : "Shipping"}
                 </span>
-                <span>{isArabic ? "15.00 ر.س" : "SAR 15.00"}</span>
+                <span>{formatPrice(15, locale)}</span>
               </div>
             </div>
             <Separator />
             <div className="flex justify-between font-bold text-lg">
               <span>{isArabic ? "الإجمالي" : "Total"}</span>
               <span>
-                {isArabic
-                  ? `${(total + 15).toFixed(2)} ر.س`
-                  : `SAR ${(total + 15).toFixed(2)}`}
+                {formatPrice(total + 15, locale)}
               </span>
             </div>
           </div>

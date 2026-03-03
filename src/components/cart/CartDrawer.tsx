@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { useCartStore, selectSubtotal, selectTotal } from "@/store/cart-store";
 import { useUIStore } from "@/store/ui-store";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface CartDrawerProps {
   locale: string;
@@ -76,9 +77,7 @@ export function CartDrawer({ locale }: CartDrawerProps) {
             <div className="flex-1 overflow-y-auto divide-y">
               {items.map((item) => {
                 const name = isArabic ? item.name_ar : item.name_en;
-                const priceDisplay = isArabic
-                  ? `${item.price.toFixed(2)} ر.س`
-                  : `SAR ${item.price.toFixed(2)}`;
+                const priceDisplay = formatPrice(item.price, locale);
 
                 return (
                   <div key={item.variantId} className="flex gap-3 p-4">
@@ -168,18 +167,14 @@ export function CartDrawer({ locale }: CartDrawerProps) {
                   {isArabic ? "المجموع الفرعي" : "Subtotal"}
                 </span>
                 <span className="font-medium">
-                  {isArabic
-                    ? `${subtotal.toFixed(2)} ر.س`
-                    : `SAR ${subtotal.toFixed(2)}`}
+                  {formatPrice(subtotal, locale)}
                 </span>
               </div>
               <Separator />
               <div className="flex justify-between font-bold">
                 <span>{isArabic ? "الإجمالي" : "Total"}</span>
                 <span>
-                  {isArabic
-                    ? `${total.toFixed(2)} ر.س`
-                    : `SAR ${total.toFixed(2)}`}
+                  {formatPrice(total, locale)}
                 </span>
               </div>
 

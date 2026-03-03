@@ -1,43 +1,24 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireAuth } from "@/lib/supabase/server";
 import { getOrderById } from "@/actions/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Package, MapPin, CreditCard } from "lucide-react";
+import { statusVariant, statusLabelAr } from "@/lib/constants/order";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface OrderDetailPageProps {
   params: Promise<{ locale: string; id: string }>;
 }
 
-const statusVariant: Record<string, any> = {
-  pending: "warning",
-  confirmed: "success",
-  processing: "secondary",
-  shipped: "secondary",
-  delivered: "success",
-  cancelled: "destructive",
-  refunded: "outline",
-};
-
-const statusLabelAr: Record<string, string> = {
-  pending: "قيد الانتظار",
-  confirmed: "مؤكد",
-  processing: "قيد التجهيز",
-  shipped: "تم الشحن",
-  delivered: "تم التوصيل",
-  cancelled: "ملغي",
-  refunded: "مسترجع",
-};
-
 export default async function OrderDetailPage({
   params,
 }: OrderDetailPageProps) {
   const { locale, id } = await params;
-  await requireAuth(locale);
   const isArabic = locale === "ar";
 
-  const order = await getOrderById(id, locale).catch(() => null);
+  const result = await getOrderById(id, locale);
+  const order = result.success ? result.data : null;
   if (!order) notFound();
 
   const shippingAddress = {
@@ -121,9 +102,7 @@ export default async function OrderDetailPage({
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-sm font-medium">
-                      {isArabic
-                        ? `${item.unit_price.toFixed(2)} ر.س`
-                        : `SAR ${item.unit_price.toFixed(2)}`}
+                      {formatPrice(item.unit_price, locale)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {isArabic
@@ -131,9 +110,7 @@ export default async function OrderDetailPage({
                         : `Qty: ${item.quantity}`}
                     </p>
                     <p className="text-sm font-semibold mt-1">
-                      {isArabic
-                        ? `${item.total_price.toFixed(2)} ر.س`
-                        : `SAR ${item.total_price.toFixed(2)}`}
+                      {formatPrice(item.total_price, locale)}
                     </p>
                   </div>
                 </div>
@@ -173,19 +150,14 @@ export default async function OrderDetailPage({
                   {isArabic ? "المجموع الفرعي" : "Subtotal"}
                 </span>
                 <span>
-                  {isArabic
-                    ? `${order.subtotal.toFixed(2)} ر.س`
-                    : `SAR ${order.subtotal.toFixed(2)}`}
+                  {formatPrice(order.subtotal, locale)}
                 </span>
               </div>
               {order.discount_amount > 0 && (
                 <div className="flex justify-between text-green-600">
                   <span>{isArabic ? "خصم" : "Discount"}</span>
                   <span>
-                    -
-                    {isArabic
-                      ? `${order.discount_amount.toFixed(2)} ر.س`
-                      : `SAR ${order.discount_amount.toFixed(2)}`}
+                    -{formatPrice(order.discount_amount, locale)}
                   </span>
                 </div>
               )}
@@ -198,9 +170,7 @@ export default async function OrderDetailPage({
                     ? isArabic
                       ? "مجاني"
                       : "Free"
-                    : isArabic
-                      ? `${order.shipping_amount.toFixed(2)} ر.س`
-                      : `SAR ${order.shipping_amount.toFixed(2)}`}
+                    : formatPrice(order.shipping_amount, locale)}
                 </span>
               </div>
               {order.tax_amount > 0 && (
@@ -209,18 +179,14 @@ export default async function OrderDetailPage({
                     {isArabic ? "الضريبة" : "Tax"}
                   </span>
                   <span>
-                    {isArabic
-                      ? `${order.tax_amount.toFixed(2)} ر.س`
-                      : `SAR ${order.tax_amount.toFixed(2)}`}
+                    {formatPrice(order.tax_amount, locale)}
                   </span>
                 </div>
               )}
               <div className="flex justify-between font-bold pt-2 border-t">
                 <span>{isArabic ? "الإجمالي" : "Total"}</span>
                 <span>
-                  {isArabic
-                    ? `${order.total_amount.toFixed(2)} ر.س`
-                    : `SAR ${order.total_amount.toFixed(2)}`}
+                  {formatPrice(order.total_amount, locale)}
                 </span>
               </div>
             </div>

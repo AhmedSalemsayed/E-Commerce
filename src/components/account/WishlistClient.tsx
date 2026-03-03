@@ -8,6 +8,7 @@ import { useCartStore } from "@/store/cart-store";
 import { Button } from "@/components/ui/button";
 import { Heart, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface Product {
   id: string;
@@ -18,8 +19,8 @@ interface Product {
   compare_at_price?: number | null;
   product_images?: {
     url: string;
-    alt_en: string;
-    alt_ar: string;
+    alt_en: string | null;
+    alt_ar: string | null;
     is_primary: boolean;
   }[];
 }
@@ -66,7 +67,8 @@ export function WishlistClient({
       quantity: 1,
       imageUrl: primaryImage?.url ?? null,
       sku: null,
-    } as any);
+      maxQty: 99,
+    });
     toast.success(isArabic ? "تمت الإضافة إلى السلة" : "Added to cart", {
       action: {
         label: isArabic ? "عرض السلة" : "View Cart",
@@ -131,7 +133,7 @@ export function WishlistClient({
                 {primaryImage ? (
                   <Image
                     src={primaryImage.url}
-                    alt={isArabic ? primaryImage.alt_ar : primaryImage.alt_en}
+                    alt={(isArabic ? primaryImage.alt_ar : primaryImage.alt_en) ?? name}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-300"
                   />
@@ -149,15 +151,11 @@ export function WishlistClient({
                 </Link>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-sm">
-                    {isArabic
-                      ? `${product.base_price.toFixed(2)} ر.س`
-                      : `SAR ${product.base_price.toFixed(2)}`}
+                    {formatPrice(product.base_price, locale)}
                   </span>
                   {hasDiscount && (
                     <span className="text-xs text-muted-foreground line-through">
-                      {isArabic
-                        ? `${product.compare_at_price!.toFixed(2)} ر.س`
-                        : `SAR ${product.compare_at_price!.toFixed(2)}`}
+                      {formatPrice(product.compare_at_price!, locale)}
                     </span>
                   )}
                 </div>

@@ -1,31 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/supabase/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Package, MapPin, CreditCard, Clock } from "lucide-react";
 import { OrderStatusUpdater } from "@/components/admin/OrderStatusUpdater";
+import { statusVariant } from "@/lib/constants/order";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface AdminOrderDetailPageProps {
   params: Promise<{ locale: string; id: string }>;
 }
 
-const statusVariant: Record<string, any> = {
-  pending: "warning",
-  confirmed: "success",
-  processing: "secondary",
-  shipped: "secondary",
-  delivered: "success",
-  cancelled: "destructive",
-  refunded: "outline",
-};
-
 export default async function AdminOrderDetailPage({
   params,
 }: AdminOrderDetailPageProps) {
   const { locale, id } = await params;
-  await requireAdmin(locale);
   const isArabic = locale === "ar";
   const supabase = await createSupabaseServerClient();
 
@@ -103,17 +93,13 @@ export default async function AdminOrderDetailPage({
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-sm font-medium">
-                      {isArabic
-                        ? `${item.unit_price.toFixed(2)} ر.س`
-                        : `SAR ${item.unit_price.toFixed(2)}`}
+                      {formatPrice(item.unit_price, locale)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       × {item.quantity}
                     </p>
                     <p className="text-sm font-bold">
-                      {isArabic
-                        ? `${item.total_price.toFixed(2)} ر.س`
-                        : `SAR ${item.total_price.toFixed(2)}`}
+                      {formatPrice(item.total_price, locale)}
                     </p>
                   </div>
                 </div>
@@ -194,12 +180,12 @@ export default async function AdminOrderDetailPage({
                 <span className="text-muted-foreground">
                   {isArabic ? "المجموع الفرعي" : "Subtotal"}
                 </span>
-                <span>SAR {order.subtotal.toFixed(2)}</span>
+                <span>{formatPrice(order.subtotal, locale)}</span>
               </div>
               {order.discount_amount > 0 && (
                 <div className="flex justify-between text-green-600">
                   <span>{isArabic ? "خصم" : "Discount"}</span>
-                  <span>-SAR {order.discount_amount.toFixed(2)}</span>
+                  <span>-{formatPrice(order.discount_amount, locale)}</span>
                 </div>
               )}
               <div className="flex justify-between">
@@ -211,12 +197,12 @@ export default async function AdminOrderDetailPage({
                     ? isArabic
                       ? "مجاني"
                       : "Free"
-                    : `SAR ${order.shipping_amount.toFixed(2)}`}
+                    : formatPrice(order.shipping_amount, locale)}
                 </span>
               </div>
               <div className="flex justify-between font-bold pt-2 border-t">
                 <span>{isArabic ? "الإجمالي" : "Total"}</span>
-                <span>SAR {order.total_amount.toFixed(2)}</span>
+                <span>{formatPrice(order.total_amount, locale)}</span>
               </div>
             </div>
             <div className="pt-2 space-y-1 text-xs text-muted-foreground">

@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShoppingBag } from "lucide-react";
+import { formatPrice } from "@/lib/utils/currency";
 
 export const revalidate = 900;
 
@@ -76,13 +77,9 @@ export default async function ProductDetailPage({
   const isOnSale =
     product.compare_at_price && product.compare_at_price > product.base_price;
 
-  const priceDisplay = isArabic
-    ? `${product.base_price.toFixed(2)} ر.س`
-    : `SAR ${product.base_price.toFixed(2)}`;
+  const priceDisplay = formatPrice(product.base_price, locale);
   const comparePriceDisplay = product.compare_at_price
-    ? isArabic
-      ? `${product.compare_at_price.toFixed(2)} ر.س`
-      : `SAR ${product.compare_at_price.toFixed(2)}`
+    ? formatPrice(product.compare_at_price, locale)
     : null;
 
   const defaultVariant = activeVariants[0] ?? null;
@@ -275,7 +272,7 @@ async function RelatedProducts({
   locale,
 }: {
   productId: string;
-  categoryId: string;
+  categoryId: string | null;
   locale: string;
 }) {
   const [relatedProducts, t] = await Promise.all([

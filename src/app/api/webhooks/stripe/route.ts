@@ -185,7 +185,7 @@ async function handleSuccessfulCheckout(
       const variant = variantMap.get(item.variantId);
       if (!variant) return null;
 
-      const product = variant.products as any;
+      const product = variant.products;
       const unitPrice =
         item.dbPrice ?? variant.price ?? product?.base_price ?? item.price;
 
@@ -225,7 +225,7 @@ async function handleSuccessfulCheckout(
 
   // Atomic coupon counter increment (fixes race condition)
   if (couponId) {
-    await admin.rpc("increment_coupon_usage" as any, { p_coupon_id: couponId });
+    await admin.rpc("increment_coupon_usage", { p_coupon_id: couponId });
   }
 
   console.log(`Order ${order.order_number} created successfully`);

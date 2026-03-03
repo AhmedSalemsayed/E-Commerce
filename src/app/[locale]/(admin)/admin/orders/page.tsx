@@ -1,35 +1,15 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/supabase/server";
 import { getAdminOrders } from "@/actions/admin/dashboard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/ui/pagination";
+import { statusVariant, ORDER_STATUSES, type OrderStatus } from "@/lib/constants/order";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface AdminOrdersPageProps {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ status?: string; page?: string }>;
 }
-
-type OrderStatus = "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled" | "refunded";
-
-const statusVariant: Record<string, any> = {
-  pending: "warning",
-  confirmed: "success",
-  processing: "secondary",
-  shipped: "secondary",
-  delivered: "success",
-  cancelled: "destructive",
-  refunded: "outline",
-};
-
-const allStatuses: OrderStatus[] = [
-  "pending",
-  "confirmed",
-  "processing",
-  "shipped",
-  "delivered",
-  "cancelled",
-  "refunded",
-];
 
 export default async function AdminOrdersPage({
   params,
@@ -37,18 +17,19 @@ export default async function AdminOrdersPage({
 }: AdminOrdersPageProps) {
   const { locale } = await params;
   const { status, page: pageStr } = await searchParams;
-  await requireAdmin(locale);
   const isArabic = locale === "ar";
   const page = parseInt(pageStr ?? "1", 10);
   const limit = 20;
 
-  const validStatus = allStatuses.includes(status as OrderStatus) ? (status as OrderStatus) : undefined;
+  const validStatus = ORDER_STATUSES.includes(status as OrderStatus) ? (status as OrderStatus) : undefined;
 
-  const { orders, total } = await getAdminOrders(locale, {
+  const result = await getAdminOrders(locale, {
     status: validStatus,
     page,
     limit,
   });
+  const orders = result.success && result.data ? result.data.orders : [];
+  const total = result.success && result.data ? result.data.total : 0;
   const totalPages = Math.ceil(total / limit);
 
   return (
@@ -74,7 +55,7 @@ export default async function AdminOrdersPage({
             {isArabic ? "الكل" : "All"}
           </Badge>
         </Link>
-        {allStatuses.map((s) => (
+        {ORDER_STATUSES.map((s) => (
           <Link
             key={s}
             href={`?${new URLSearchParams({ status: s, page: "1" })}`}
@@ -146,9 +127,7 @@ export default async function AdminOrdersPage({
                       </Badge>
                     </td>
                     <td className="px-4 py-3 font-medium">
-                      {isArabic
-                        ? `${order.total_amount.toFixed(2)} ر.س`
-                        : `SAR ${order.total_amount.toFixed(2)}`}
+                      {formatPrice(order.total_amount, locale)}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground text-xs">
                       {new Date(order.created_at).toLocaleDateString(
@@ -171,27 +150,11 @@ export default async function AdminOrdersPage({
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          {Array.from(
-            { length: Math.min(totalPages, 10) },
-            (_, i) => i + 1,
-          ).map((p) => (
-            <Link
-              key={p}
-              href={`?${new URLSearchParams({ ...(status ? { status } : {}), page: String(p) })}`}
-            >
-              <Button
-                variant={p === page ? "default" : "outline"}
-                size="sm"
-                className="w-9 h-9"
-              >
-                {p}
-              </Button>
-            </Link>
-          ))}
-        </div>
-      )}
+      <Pagination
+        currentPage={page}
+        totalPages={totalPages}
+        buildHref={(p) => `?${new URLSearchParams({ ...(validStatus ? { status: validStatus } : {}), page: String(p) })}`}
+      />
     </div>
   );
 }

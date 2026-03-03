@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/supabase/server";
 import { getAdminProducts, getAdminCategories } from "@/actions/admin/products";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Plus, Pencil } from "lucide-react";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface AdminProductsPageProps {
   params: Promise<{ locale: string }>;
@@ -21,7 +21,6 @@ export default async function AdminProductsPage({
 }: AdminProductsPageProps) {
   const { locale } = await params;
   const { q, category, active, page: pageStr } = await searchParams;
-  await requireAdmin(locale);
   const isArabic = locale === "ar";
   const page = parseInt(pageStr ?? "1", 10);
   const limit = 20;
@@ -169,9 +168,7 @@ export default async function AdminProductsPage({
                           : "—"}
                       </td>
                       <td className="px-4 py-3 font-medium">
-                        {isArabic
-                          ? `${product.base_price.toFixed(2)} ر.س`
-                          : `SAR ${product.base_price.toFixed(2)}`}
+                        {formatPrice(product.base_price, locale)}
                       </td>
                       <td className="px-4 py-3">
                         <Badge

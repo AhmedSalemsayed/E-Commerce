@@ -1,17 +1,13 @@
 /**
  * Format a price number as a localized currency string.
+ * Matches the store's display format: "SAR 10.00" (en) / "10.00 ر.س" (ar).
  */
-export function formatPrice(
-  amount: number,
-  currency: string = "SAR",
-  locale?: string,
-): string {
-  return new Intl.NumberFormat(locale ?? "en-SA", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+export function formatPrice(amount: number, locale?: string): string {
+  const formatted = amount.toFixed(2);
+  if (locale === "ar") {
+    return `${formatted} ر.س`;
+  }
+  return `SAR ${formatted}`;
 }
 
 /**

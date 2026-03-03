@@ -3,6 +3,8 @@ import Image from "next/image";
 import { ShoppingBag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils/cn";
+import { formatPrice } from "@/lib/utils/currency";
+import { getGradientByHash } from "@/lib/constants/gradients";
 
 interface ProductCardProps {
   product: {
@@ -40,20 +42,16 @@ export function ProductCard({
     product.product_images?.find((img) => img.is_primary) ??
     product.product_images?.sort((a, b) => a.sort_order - b.sort_order)[0];
 
-  const priceDisplay = isArabic
-    ? `${product.base_price.toFixed(2)} ر.س`
-    : `SAR ${product.base_price.toFixed(2)}`;
+  const priceDisplay = formatPrice(product.base_price, locale);
   const comparePriceDisplay = product.compare_at_price
-    ? isArabic
-      ? `${product.compare_at_price.toFixed(2)} ر.س`
-      : `SAR ${product.compare_at_price.toFixed(2)}`
+    ? formatPrice(product.compare_at_price, locale)
     : null;
 
   return (
     <Link href={`/${locale}/products/${product.slug}`} className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg">
-      <div className="relative rounded-lg overflow-hidden border bg-card hover:border-primary/50 transition-all duration-200 motion-reduce:transition-none hover:shadow-md">
+      <div className="relative rounded-lg overflow-hidden border bg-card hover:border-primary/50 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 motion-reduce:transform-none motion-reduce:transition-none">
         {/* Image */}
-        <div className="relative aspect-square bg-muted overflow-hidden">
+        <div className="relative aspect-square overflow-hidden">
           {primaryImage ? (
             <Image
               src={primaryImage.url}
@@ -63,8 +61,10 @@ export function ProductCard({
               className="object-cover group-hover:scale-105 transition-transform duration-300 motion-reduce:transform-none motion-reduce:transition-none"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <ShoppingBag className="h-16 w-16 text-muted-foreground/30" />
+            <div className={`w-full h-full bg-gradient-to-br ${getGradientByHash(product.id)}`}>
+              <div className="w-full h-full flex items-center justify-center">
+                <ShoppingBag className="h-16 w-16 text-white/40" />
+              </div>
             </div>
           )}
 

@@ -1,4 +1,3 @@
-import { requireAdmin } from "@/lib/supabase/server";
 import { getAdminUsers } from "@/actions/admin/dashboard";
 import { UsersClient } from "@/components/admin/UsersClient";
 
@@ -13,7 +12,6 @@ export default async function AdminUsersPage({
 }: AdminUsersPageProps) {
   const { locale } = await params;
   const { page: pageStr } = await searchParams;
-  await requireAdmin(locale);
   const page = parseInt(pageStr ?? "1", 10);
 
   const { users, total } = await getAdminUsers(locale, { page }).catch(() => ({
@@ -21,5 +19,5 @@ export default async function AdminUsersPage({
     total: 0,
   }));
 
-  return <UsersClient locale={locale} users={users as any} total={total} />;
+  return <UsersClient locale={locale} users={users} total={total} />;
 }

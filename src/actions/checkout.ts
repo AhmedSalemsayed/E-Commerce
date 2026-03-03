@@ -3,6 +3,10 @@
 import { stripe } from "@/lib/stripe/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { SHIPPING_COST_CENTS, CURRENCY } from "@/lib/constants/config";
+import { toStripeAmount } from "@/lib/utils/currency";
+import type Stripe from "stripe";
+import type { Coupon } from "@/types/domain";
 
 interface CartItemInput {
   productId: string;
@@ -38,23 +42,47 @@ export type CheckoutResult =
   | { success: true; sessionUrl: string }
   | { success: false; error: string };
 
-export async function createCheckoutSession(
-  input: CreateCheckoutInput,
-): Promise<CheckoutResult> {
-  const { cartItems, shipping, couponCode, locale } = input;
+// ---------------------------------------------------------------------------
+// Helper: check whether a coupon record is still valid (not expired / maxed)
+// ---------------------------------------------------------------------------
+function isCouponValid(coupon: {
+  is_active: boolean;
+  expires_at: string | null;
+  maximum_uses: number | null;
+  used_count: number;
+}): boolean {
+  if (!coupon.is_active) return false;
+  if (coupon.expires_at && new Date(coupon.expires_at) < new Date())
+    return false;
+  if (coupon.maximum_uses && coupon.used_count >= coupon.maximum_uses)
+    return false;
+  return true;
+}
 
-  if (!cartItems.length) {
-    return { success: false, error: "Cart is empty" };
-  }
+// ---------------------------------------------------------------------------
+// Helper: validate that every cart item has a matching active variant with
+//         sufficient inventory
+// ---------------------------------------------------------------------------
+interface InventoryVariant {
+  id: string;
+  price: number | null;
+  inventory_qty: number;
+  sku: string | null;
+  product_id: string;
+  products: { name_en: string; name_ar: string; base_price: number } | null;
+}
 
-  // 1. Get authenticated user (optional — supports guest checkout)
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  // 2. Validate cart items against DB
-  const admin = createSupabaseAdminClient();
+async function validateInventory(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  cartItems: CartItemInput[],
+  locale: string,
+): Promise<
+  | {
+      success: true;
+      variants: InventoryVariant[];
+    }
+  | { success: false; error: string }
+> {
   const variantIds = cartItems.map((i) => i.variantId);
 
   const { data: variants, error: variantError } = await admin
@@ -69,9 +97,6 @@ export async function createCheckoutSession(
     return { success: false, error: "Some products are no longer available" };
   }
 
-  // Validate stock and build line items
-  const lineItems: { price_data: object; quantity: number }[] = [];
-
   for (const cartItem of cartItems) {
     const dbVariant = variants.find((v) => v.id === cartItem.variantId);
     if (!dbVariant) {
@@ -81,84 +106,136 @@ export async function createCheckoutSession(
       };
     }
     if (dbVariant.inventory_qty < cartItem.quantity) {
-      const product = dbVariant.products as any;
+      const product = dbVariant.products;
       return {
         success: false,
         error: `Insufficient stock for ${locale === "ar" ? product?.name_ar : product?.name_en}`,
       };
     }
+  }
 
+  return { success: true, variants };
+}
+
+// ---------------------------------------------------------------------------
+// Helper: transform cart items + DB variants into Stripe line_items format
+// ---------------------------------------------------------------------------
+function buildStripeLineItems(
+  cartItems: CartItemInput[],
+  variants: InventoryVariant[],
+  locale: string,
+): Stripe.Checkout.SessionCreateParams.LineItem[] {
+  return cartItems.map((cartItem) => {
+    const dbVariant = variants.find((v) => v.id === cartItem.variantId)!;
     const price =
       dbVariant.price ??
-      (dbVariant.products as any)?.base_price ??
+      dbVariant.products?.base_price ??
       cartItem.price;
     const productName =
       locale === "ar"
-        ? (dbVariant.products as any)?.name_ar
-        : (dbVariant.products as any)?.name_en;
+        ? dbVariant.products?.name_ar
+        : dbVariant.products?.name_en;
 
-    lineItems.push({
+    return {
       price_data: {
-        currency: "sar",
+        currency: CURRENCY,
         product_data: {
           name: cartItem.variantTitle
-            ? `${productName} - ${cartItem.variantTitle}`
-            : productName,
+            ? `${productName ?? cartItem.name_en} - ${cartItem.variantTitle}`
+            : productName ?? cartItem.name_en,
           images: cartItem.imageUrl ? [cartItem.imageUrl] : [],
           metadata: { variantId: cartItem.variantId },
         },
-        unit_amount: Math.round(price * 100),
+        unit_amount: toStripeAmount(price),
       },
       quantity: cartItem.quantity,
-    });
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Helper: validate the coupon and create a one-time Stripe coupon if valid
+// ---------------------------------------------------------------------------
+async function applyStripeCoupon(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  couponCode: string,
+): Promise<{ stripeCouponId?: string; couponData?: Coupon }> {
+  const { data: coupon } = await admin
+    .from("coupons")
+    .select("*")
+    .eq("code", couponCode.toUpperCase())
+    .eq("is_active", true)
+    .single();
+
+  if (!coupon || !isCouponValid(coupon)) {
+    return {};
   }
 
-  // 3. Validate coupon if provided
+  try {
+    const sc = await stripe.coupons.create({
+      id: `${coupon.code}-${Date.now()}`,
+      ...(coupon.discount_type === "percentage"
+        ? { percent_off: coupon.discount_value }
+        : {
+            amount_off: toStripeAmount(coupon.discount_value),
+            currency: CURRENCY,
+          }),
+      duration: "once",
+    });
+    return { stripeCouponId: sc.id, couponData: coupon };
+  } catch {
+    // Ignore coupon creation errors -- continue without discount
+    return {};
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Exported: create a full Stripe Checkout Session
+// ---------------------------------------------------------------------------
+export async function createCheckoutSession(
+  input: CreateCheckoutInput,
+): Promise<CheckoutResult> {
+  const { cartItems, shipping, couponCode, locale } = input;
+
+  if (!cartItems.length) {
+    return { success: false, error: "Cart is empty" };
+  }
+
+  // 1. Get authenticated user (optional -- supports guest checkout)
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // 2. Validate cart items against DB
+  const admin = createSupabaseAdminClient();
+  const inventoryResult = await validateInventory(admin, cartItems, locale);
+
+  if (!inventoryResult.success) {
+    return { success: false, error: inventoryResult.error };
+  }
+
+  const { variants } = inventoryResult;
+
+  // 3. Build Stripe line items
+  const lineItems = buildStripeLineItems(cartItems, variants, locale);
+
+  // 4. Validate coupon if provided
   let stripeCouponId: string | undefined;
-  let couponData: any = null;
+  let couponData: Coupon | null = null;
 
   if (couponCode) {
-    const { data: coupon } = await admin
-      .from("coupons")
-      .select("*")
-      .eq("code", couponCode.toUpperCase())
-      .eq("is_active", true)
-      .single();
-
-    if (coupon) {
-      const isExpired =
-        coupon.expires_at && new Date(coupon.expires_at) < new Date();
-      const isMaxedOut =
-        coupon.maximum_uses && coupon.used_count >= coupon.maximum_uses;
-
-      if (!isExpired && !isMaxedOut) {
-        couponData = coupon;
-        // Create a Stripe coupon dynamically or use a predefined one
-        try {
-          const sc = await stripe.coupons.create({
-            id: `${coupon.code}-${Date.now()}`,
-            ...(coupon.discount_type === "percentage"
-              ? { percent_off: coupon.discount_value }
-              : {
-                  amount_off: Math.round(coupon.discount_value * 100),
-                  currency: "sar",
-                }),
-            duration: "once",
-          });
-          stripeCouponId = sc.id;
-        } catch {
-          // Ignore coupon creation errors — continue without discount
-        }
-      }
-    }
+    const couponResult = await applyStripeCoupon(admin, couponCode);
+    stripeCouponId = couponResult.stripeCouponId;
+    couponData = couponResult.couponData ?? null;
   }
 
-  // 4. Create Stripe Checkout Session
+  // 5. Create Stripe Checkout Session
   const appUrl = process.env.NEXT_PUBLIC_APP_URL!;
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    line_items: lineItems as any,
+    line_items: lineItems,
     customer_email: user?.email ?? undefined,
     metadata: {
       userId: user?.id ?? "",
@@ -177,8 +254,8 @@ export async function createCheckoutSession(
       {
         shipping_rate_data: {
           type: "fixed_amount",
-          fixed_amount: { amount: 1500, currency: "sar" },
-          display_name: locale === "ar" ? "شحن عادي" : "Standard Shipping",
+          fixed_amount: { amount: SHIPPING_COST_CENTS, currency: CURRENCY },
+          display_name: locale === "ar" ? "\u0634\u062d\u0646 \u0639\u0627\u062f\u064a" : "Standard Shipping",
           delivery_estimate: {
             minimum: { unit: "business_day", value: 3 },
             maximum: { unit: "business_day", value: 7 },
@@ -198,6 +275,9 @@ export async function createCheckoutSession(
   return { success: true, sessionUrl: session.url };
 }
 
+// ---------------------------------------------------------------------------
+// Exported: validate a coupon code from the client side
+// ---------------------------------------------------------------------------
 export async function validateCoupon(
   code: string,
   cartTotal: number,
@@ -225,11 +305,10 @@ export async function validateCoupon(
 
   if (!coupon) return { valid: false, error: "Invalid coupon code" };
 
-  if (coupon.expires_at && new Date(coupon.expires_at) < new Date()) {
-    return { valid: false, error: "This coupon has expired" };
-  }
-
-  if (coupon.maximum_uses && coupon.used_count >= coupon.maximum_uses) {
+  if (!isCouponValid(coupon)) {
+    if (coupon.expires_at && new Date(coupon.expires_at) < new Date()) {
+      return { valid: false, error: "This coupon has expired" };
+    }
     return { valid: false, error: "This coupon has reached its usage limit" };
   }
 

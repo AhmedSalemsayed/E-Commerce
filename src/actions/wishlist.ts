@@ -23,7 +23,7 @@ export async function getWishlistProducts(locale: string = "en") {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-  return (data ?? []).map((item: any) => item.products).filter(Boolean);
+  return (data ?? []).map((item) => item.products).filter(Boolean);
 }
 
 export async function addToWishlist(

@@ -1,4 +1,3 @@
-import { requireAdmin } from "@/lib/supabase/server";
 import { getAdminCategories } from "@/actions/admin/products";
 import { ProductForm } from "@/components/admin/ProductForm";
 
@@ -8,7 +7,6 @@ interface NewProductPageProps {
 
 export default async function NewProductPage({ params }: NewProductPageProps) {
   const { locale } = await params;
-  await requireAdmin(locale);
   const isArabic = locale === "ar";
 
   const categories = await getAdminCategories(locale);
@@ -21,7 +19,7 @@ export default async function NewProductPage({ params }: NewProductPageProps) {
         </h1>
       </div>
       <div className="border rounded-lg bg-card p-6">
-        <ProductForm locale={locale} categories={categories as any} />
+        <ProductForm locale={locale} categories={categories} />
       </div>
     </div>
   );

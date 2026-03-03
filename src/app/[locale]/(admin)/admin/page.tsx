@@ -1,6 +1,5 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { requireAdmin } from "@/lib/supabase/server";
 import { getDashboardStats } from "@/actions/admin/dashboard";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -10,6 +9,8 @@ import {
   TrendingUp,
   AlertTriangle,
 } from "lucide-react";
+import { statusVariant } from "@/lib/constants/order";
+import { formatPrice } from "@/lib/utils/currency";
 
 const SalesChart = dynamic(
   () => import("@/components/admin/SalesChart").then((mod) => mod.SalesChart),
@@ -20,30 +21,34 @@ interface AdminPageProps {
   params: Promise<{ locale: string }>;
 }
 
-const statusVariant: Record<string, any> = {
-  pending: "warning",
-  confirmed: "success",
-  processing: "secondary",
-  shipped: "secondary",
-  delivered: "success",
-  cancelled: "destructive",
-  refunded: "outline",
-};
-
 export default async function AdminDashboardPage({ params }: AdminPageProps) {
   const { locale } = await params;
-  await requireAdmin(locale);
   const isArabic = locale === "ar";
 
-  const stats = await getDashboardStats(locale);
+  const result = await getDashboardStats(locale);
+
+  if (!result.success || !result.data) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold">
+          {isArabic ? "لوحة التحكم" : "Dashboard"}
+        </h1>
+        <p className="text-muted-foreground">
+          {isArabic
+            ? "فشل تحميل بيانات لوحة التحكم."
+            : "Failed to load dashboard data."}
+        </p>
+      </div>
+    );
+  }
+
+  const stats = result.data;
 
   const statCards = [
     {
       icon: DollarSign,
       label: isArabic ? "إيرادات اليوم" : "Today's Revenue",
-      value: isArabic
-        ? `${stats.todayRevenue.toFixed(2)} ر.س`
-        : `SAR ${stats.todayRevenue.toFixed(2)}`,
+      value: formatPrice(stats.todayRevenue, locale),
     },
     {
       icon: ShoppingCart,
@@ -58,9 +63,7 @@ export default async function AdminDashboardPage({ params }: AdminPageProps) {
     {
       icon: TrendingUp,
       label: isArabic ? "متوسط قيمة الطلب" : "Avg Order Value",
-      value: isArabic
-        ? `${stats.avgOrderValue.toFixed(2)} ر.س`
-        : `SAR ${stats.avgOrderValue.toFixed(2)}`,
+      value: formatPrice(stats.avgOrderValue, locale),
     },
   ];
 
@@ -142,9 +145,7 @@ export default async function AdminDashboardPage({ params }: AdminPageProps) {
                       {order.status}
                     </Badge>
                     <span className="text-sm font-medium">
-                      {isArabic
-                        ? `${order.total_amount.toFixed(2)} ر.س`
-                        : `SAR ${order.total_amount.toFixed(2)}`}
+                      {formatPrice(order.total_amount, locale)}
                     </span>
                   </div>
                 </Link>

@@ -47,6 +47,19 @@ export async function requireAuth(locale: string = "en") {
 }
 
 /**
+ * Get user if authenticated, or null if not.
+ * Unlike requireAuth(), this does NOT redirect — useful for pages
+ * accessible to both guests and authenticated users (e.g. checkout).
+ */
+export async function getOptionalUser() {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user;
+}
+
+/**
  * Get authenticated admin user or redirect to homepage.
  */
 export async function requireAdmin(locale: string = "en") {

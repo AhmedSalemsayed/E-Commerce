@@ -4,20 +4,12 @@ import { getOrders } from "@/actions/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ShoppingBag, MapPin, Heart, ArrowRight } from "lucide-react";
+import { statusVariant, statusLabelAr } from "@/lib/constants/order";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface AccountPageProps {
   params: Promise<{ locale: string }>;
 }
-
-const statusVariant: Record<string, any> = {
-  pending: "warning",
-  confirmed: "success",
-  processing: "secondary",
-  shipped: "secondary",
-  delivered: "success",
-  cancelled: "destructive",
-  refunded: "outline",
-};
 
 export default async function AccountPage({ params }: AccountPageProps) {
   const { locale } = await params;
@@ -25,10 +17,11 @@ export default async function AccountPage({ params }: AccountPageProps) {
   const supabase = await createSupabaseServerClient();
   const isArabic = locale === "ar";
 
-  const [{ data: profile }, orders] = await Promise.all([
+  const [{ data: profile }, ordersResult] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", user.id).single(),
-    getOrders(locale).catch(() => []),
+    getOrders(locale),
   ]);
+  const orders = ordersResult.success ? ordersResult.data ?? [] : [];
 
   const recentOrders = orders.slice(0, 3);
 
@@ -106,21 +99,11 @@ export default async function AccountPage({ params }: AccountPageProps) {
                   <div className="flex items-center gap-3">
                     <Badge variant={statusVariant[order.status] ?? "outline"}>
                       {isArabic
-                        ? ({
-                            pending: "قيد الانتظار",
-                            confirmed: "مؤكد",
-                            processing: "قيد التجهيز",
-                            shipped: "تم الشحن",
-                            delivered: "تم التوصيل",
-                            cancelled: "ملغي",
-                            refunded: "مسترجع",
-                          }[order.status as string] ?? order.status)
+                        ? (statusLabelAr[order.status as string] ?? order.status)
                         : order.status}
                     </Badge>
                     <span className="font-bold text-sm">
-                      {isArabic
-                        ? `${order.total_amount.toFixed(2)} ر.س`
-                        : `SAR ${order.total_amount.toFixed(2)}`}
+                      {formatPrice(order.total_amount, locale)}
                     </span>
                   </div>
                 </div>

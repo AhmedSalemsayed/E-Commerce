@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface Coupon {
   id: string;
@@ -49,7 +50,7 @@ export function CouponsClient({ locale, initialCoupons }: CouponsClientProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     startTransition(async () => {
-      const result = await upsertCoupon(form as any, locale);
+      const result = await upsertCoupon(form as Parameters<typeof upsertCoupon>[0], locale);
       if (result.success) {
         toast.success(isArabic ? "تم حفظ الكوبون" : "Coupon saved");
         setShowForm(false);
@@ -152,7 +153,7 @@ export function CouponsClient({ locale, initialCoupons }: CouponsClientProps) {
                 onChange={(e) =>
                   setForm((f) => ({
                     ...f,
-                    discount_type: e.target.value as any,
+                    discount_type: e.target.value as Coupon["discount_type"],
                   }))
                 }
                 className="w-full border rounded-md px-3 py-2 text-sm bg-background focus:outline-none focus:ring-1 focus:ring-primary"
@@ -301,9 +302,7 @@ export function CouponsClient({ locale, initialCoupons }: CouponsClientProps) {
                       {coupon.discount_type === "percentage"
                         ? `${coupon.discount_value}%`
                         : coupon.discount_type === "fixed_amount"
-                          ? isArabic
-                            ? `${coupon.discount_value.toFixed(2)} ر.س`
-                            : `SAR ${coupon.discount_value.toFixed(2)}`
+                          ? formatPrice(coupon.discount_value, locale)
                           : isArabic
                             ? "شحن مجاني"
                             : "Free shipping"}

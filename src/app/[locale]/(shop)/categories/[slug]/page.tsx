@@ -1,9 +1,11 @@
+import Image from "next/image";
 import { notFound } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getProducts } from "@/actions/products";
+import { getProducts, getCategoryBySlug } from "@/actions/products";
+import { getStoreSettings } from "@/lib/queries/settings";
 import { ProductCard } from "@/components/product/ProductCard";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
+import { Pagination } from "@/components/ui/pagination";
+import { ShoppingBag } from "lucide-react";
+import { getGradientByHash } from "@/lib/constants/gradients";
 
 interface CategoryPageProps {
   params: Promise<{ locale: string; slug: string }>;
@@ -18,29 +20,14 @@ export default async function CategoryPage({
   const { page: pageStr } = await searchParams;
   const isArabic = locale === "ar";
   const page = parseInt(pageStr ?? "1", 10);
-  const supabase = await createSupabaseServerClient();
 
-  const [{ data: category }, { data: settings }] = await Promise.all([
-    supabase
-      .from("categories")
-      .select("*")
-      .eq("slug", slug)
-      .eq("is_active", true)
-      .single(),
-    supabase
-      .from("site_settings")
-      .select("key, value")
-      .in("key", ["store_name", "store_name_ar"]),
+  const [category, { storeNameEn, storeNameAr }] = await Promise.all([
+    getCategoryBySlug(slug),
+    getStoreSettings(),
   ]);
 
   if (!category) notFound();
 
-  const storeNameEn =
-    (settings?.find((s) => s.key === "store_name")?.value as string) ??
-    "My Store";
-  const storeNameAr =
-    (settings?.find((s) => s.key === "store_name_ar")?.value as string) ??
-    "متجري";
   const storeName = isArabic ? storeNameAr : storeNameEn;
 
   const { products, total } = await getProducts({
@@ -62,18 +49,47 @@ export default async function CategoryPage({
 
   return (
     <div className="flex flex-col min-h-screen">
-      <main className="flex-1 container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">{categoryName}</h1>
-          {categoryDescription && (
-            <p className="text-muted-foreground mt-2">{categoryDescription}</p>
-          )}
-          <p className="text-sm text-muted-foreground mt-1">
-            {isArabic
-              ? `${total} منتج`
-              : `${total} product${total !== 1 ? "s" : ""}`}
-          </p>
+      {/* Category Banner */}
+      <div className="relative h-48 md:h-56 overflow-hidden">
+        {category.image_url ? (
+          <Image
+            src={category.image_url}
+            alt={categoryName}
+            fill
+            sizes="100vw"
+            className="object-cover"
+            priority
+          />
+        ) : (
+          <div
+            className={`w-full h-full bg-gradient-to-br ${getGradientByHash(slug, true)}`}
+          >
+            <div className="w-full h-full flex items-center justify-center">
+              <ShoppingBag className="h-16 w-16 text-white/30" />
+            </div>
+          </div>
+        )}
+        <div className="absolute inset-0 bg-black/40" />
+        <div className="absolute inset-0 flex items-center">
+          <div className="container mx-auto px-4">
+            <h1 className="text-3xl md:text-4xl font-bold text-white">
+              {categoryName}
+            </h1>
+            {categoryDescription && (
+              <p className="text-white/80 mt-2 max-w-2xl">
+                {categoryDescription}
+              </p>
+            )}
+            <p className="text-sm text-white/60 mt-1">
+              {isArabic
+                ? `${total} منتج`
+                : `${total} product${total !== 1 ? "s" : ""}`}
+            </p>
+          </div>
         </div>
+      </div>
+
+      <main className="flex-1 container mx-auto px-4 py-8">
 
         {products.length === 0 ? (
           <div className="text-center py-16">
@@ -96,23 +112,13 @@ export default async function CategoryPage({
           </div>
         )}
 
-        {totalPages > 1 && (
-          <div className="flex justify-center gap-2 mt-8">
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-              <a
-                key={p}
-                href={`?page=${p}`}
-                className={`inline-flex items-center justify-center w-9 h-9 rounded-md border text-sm transition-colors ${
-                  p === page
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "hover:bg-muted border-border"
-                }`}
-              >
-                {p}
-              </a>
-            ))}
-          </div>
-        )}
+        <div className="mt-8">
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            buildHref={(p) => `?page=${p}`}
+          />
+        </div>
       </main>
     </div>
   );

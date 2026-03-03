@@ -11,9 +11,8 @@ import {
   setDefaultAddress,
 } from "@/actions/addresses";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { AddressFormFields } from "@/components/shared/AddressFormFields";
 import { MapPin, Pencil, Trash2, Star, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -55,76 +54,54 @@ function AddressForm({
   onCancel,
   defaultValues,
   isPending,
+  idPrefix = "addr",
 }: {
   locale: string;
   onSubmit: (values: AddressFormValues) => void;
   onCancel: () => void;
   defaultValues?: Partial<AddressFormValues>;
   isPending: boolean;
+  idPrefix?: string;
 }) {
   const isArabic = locale === "ar";
   const {
-    register,
     handleSubmit,
     formState: { errors },
+    watch,
+    setValue,
   } = useForm<AddressFormValues>({
     resolver: zodResolver(addressFormSchema),
     defaultValues: defaultValues ?? { country: "SA" },
   });
+
+  const watchedValues = watch();
+
+  const handleFieldChange = (field: string, value: string) => {
+    setValue(field as keyof AddressFormValues, value, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+  };
+
+  const fieldErrors: Partial<Record<string, string>> = {};
+  for (const key of Object.keys(errors) as (keyof typeof errors)[]) {
+    if (errors[key]?.message) {
+      fieldErrors[key] = errors[key].message;
+    }
+  }
 
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
       className="space-y-4 border rounded-lg p-4 bg-muted/30"
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label>{isArabic ? "الاسم الكامل" : "Full Name"} *</Label>
-          <Input {...register("full_name")} />
-          {errors.full_name && (
-            <p className="text-xs text-destructive">
-              {errors.full_name.message}
-            </p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label>{isArabic ? "رقم الهاتف" : "Phone"}</Label>
-          <Input type="tel" {...register("phone")} />
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label>{isArabic ? "العنوان" : "Address Line 1"} *</Label>
-          <Input {...register("line1")} />
-          {errors.line1 && (
-            <p className="text-xs text-destructive">{errors.line1.message}</p>
-          )}
-        </div>
-        <div className="space-y-1.5 sm:col-span-2">
-          <Label>{isArabic ? "تفاصيل إضافية" : "Address Line 2"}</Label>
-          <Input {...register("line2")} />
-        </div>
-        <div className="space-y-1.5">
-          <Label>{isArabic ? "المدينة" : "City"} *</Label>
-          <Input {...register("city")} />
-          {errors.city && (
-            <p className="text-xs text-destructive">{errors.city.message}</p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label>{isArabic ? "المنطقة / الولاية" : "State / Region"}</Label>
-          <Input {...register("state")} />
-        </div>
-        <div className="space-y-1.5">
-          <Label>{isArabic ? "الرمز البريدي" : "Postal Code"}</Label>
-          <Input {...register("postal_code")} />
-        </div>
-        <div className="space-y-1.5">
-          <Label>{isArabic ? "الدولة" : "Country"} *</Label>
-          <Input {...register("country")} />
-          {errors.country && (
-            <p className="text-xs text-destructive">{errors.country.message}</p>
-          )}
-        </div>
-      </div>
+      <AddressFormFields
+        values={watchedValues}
+        onChange={handleFieldChange}
+        locale={locale}
+        errors={fieldErrors}
+        idPrefix={idPrefix}
+      />
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={isPending}>
           {isPending
@@ -161,11 +138,12 @@ export function AddressesClient({
         setShowNewForm(false);
         // Refresh by updating local state optimistically
         if (result.data) {
+          const newId = result.data.id;
           setAddresses((prev) => [
             ...prev,
             {
               ...values,
-              id: (result.data as any).id,
+              id: newId,
               is_default: values.is_default ?? false,
               phone: values.phone ?? null,
               line2: values.line2 ?? null,
@@ -256,6 +234,7 @@ export function AddressesClient({
           onSubmit={handleCreate}
           onCancel={() => setShowNewForm(false)}
           isPending={isPending}
+          idPrefix="addr-new"
         />
       )}
 
@@ -290,6 +269,7 @@ export function AddressesClient({
                     onSubmit={(values) => handleUpdate(address.id, values)}
                     onCancel={() => setEditingId(null)}
                     isPending={isPending}
+                    idPrefix={`addr-edit-${address.id}`}
                   />
                 </div>
               ) : (

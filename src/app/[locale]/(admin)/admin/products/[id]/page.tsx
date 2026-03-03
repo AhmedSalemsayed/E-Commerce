@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/supabase/server";
 import {
   getAdminProductById,
   getAdminCategories,
@@ -14,7 +13,6 @@ export default async function EditProductPage({
   params,
 }: EditProductPageProps) {
   const { locale, id } = await params;
-  await requireAdmin(locale);
   const isArabic = locale === "ar";
 
   const [product, categories] = await Promise.all([
@@ -37,8 +35,8 @@ export default async function EditProductPage({
       <div className="border rounded-lg bg-card p-6">
         <ProductForm
           locale={locale}
-          categories={categories as any}
-          initialData={product as any}
+          categories={categories}
+          initialData={{ ...product, tags: product.tags ?? [] }}
         />
       </div>
     </div>

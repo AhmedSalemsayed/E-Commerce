@@ -1,5 +1,5 @@
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { searchProducts } from "@/actions/products";
+import { getStoreSettings } from "@/lib/queries/settings";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -17,19 +17,8 @@ export default async function SearchPage({
   const { locale } = await params;
   const { q } = await searchParams;
   const isArabic = locale === "ar";
-  const supabase = await createSupabaseServerClient();
 
-  const { data: settings } = await supabase
-    .from("site_settings")
-    .select("key, value")
-    .in("key", ["store_name", "store_name_ar"]);
-
-  const storeNameEn =
-    (settings?.find((s) => s.key === "store_name")?.value as string) ??
-    "My Store";
-  const storeNameAr =
-    (settings?.find((s) => s.key === "store_name_ar")?.value as string) ??
-    "متجري";
+  const { storeNameEn, storeNameAr } = await getStoreSettings();
   const storeName = isArabic ? storeNameAr : storeNameEn;
 
   const productTranslations = {

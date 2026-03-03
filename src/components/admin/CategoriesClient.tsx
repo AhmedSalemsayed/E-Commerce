@@ -48,7 +48,7 @@ export function CategoriesClient({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     startTransition(async () => {
-      const result = await upsertCategory(form as any, locale);
+      const result = await upsertCategory(form as Parameters<typeof upsertCategory>[0], locale);
       if (result.success) {
         toast.success(isArabic ? "تم حفظ الفئة" : "Category saved");
         setShowForm(false);

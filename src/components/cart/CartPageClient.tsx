@@ -12,6 +12,7 @@ import {
   selectDiscountAmount,
   selectTotal,
 } from "@/store/cart-store";
+import { formatPrice } from "@/lib/utils/currency";
 
 interface CartPageClientProps {
   locale: string;
@@ -78,12 +79,8 @@ export function CartPageClient({
           {items.map((item) => {
             const name = isArabic ? item.name_ar : item.name_en;
             const itemTotal = item.price * item.quantity;
-            const priceDisplay = isArabic
-              ? `${item.price.toFixed(2)} ر.س`
-              : `SAR ${item.price.toFixed(2)}`;
-            const totalDisplay = isArabic
-              ? `${itemTotal.toFixed(2)} ر.س`
-              : `SAR ${itemTotal.toFixed(2)}`;
+            const priceDisplay = formatPrice(item.price, locale);
+            const totalDisplay = formatPrice(itemTotal, locale);
 
             return (
               <div
@@ -188,9 +185,7 @@ export function CartPageClient({
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t.subtotal}</span>
                 <span>
-                  {isArabic
-                    ? `${subtotal.toFixed(2)} ر.س`
-                    : `SAR ${subtotal.toFixed(2)}`}
+                  {formatPrice(subtotal, locale)}
                 </span>
               </div>
               {discountAmount > 0 && (
@@ -200,9 +195,7 @@ export function CartPageClient({
                   </span>
                   <span>
                     -
-                    {isArabic
-                      ? `${discountAmount.toFixed(2)} ر.س`
-                      : `SAR ${discountAmount.toFixed(2)}`}
+                    {formatPrice(discountAmount, locale)}
                   </span>
                 </div>
               )}
@@ -221,9 +214,7 @@ export function CartPageClient({
             <div className="flex justify-between font-bold">
               <span>{t.total}</span>
               <span>
-                {isArabic
-                  ? `${total.toFixed(2)} ر.س`
-                  : `SAR ${total.toFixed(2)}`}
+                {formatPrice(total, locale)}
               </span>
             </div>
 
